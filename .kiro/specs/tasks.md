@@ -1,0 +1,234 @@
+# Plan de Tareas — Núcleo Obligatorio
+## Gestión de Donaciones ONG (Ley 49/2002)
+
+> Versión 1.0 · Fase 1 — Núcleo Obligatorio  
+> Regla: cada tarea produce archivos limpios y completos. No se avanza a la siguiente hasta que la actual está verificada.
+
+---
+
+## TAREA 1 · Datos sintéticos y textos legales
+
+**Archivos a crear:**
+- `data/entidad.json`
+- `data/donantes.json`
+- `data/donaciones.json`
+- `docs/aviso-legal.md`
+- `docs/politica-privacidad.md`
+
+**Qué hacer:**
+1. Crear `data/entidad.json` con los datos de la ONG ficticia según el modelo del diseño (denominación, NIF `G00000001`, domicilio ficticio, referencia a Ley 49/2002).
+2. Crear `data/donantes.json` con 5 donantes sintéticos. Todos los NIF con formato ficticio (`0000000XR`, etc.), nombres inventados, domicilios ficticios. Incluir el campo `consentimiento_rgpd: true`.
+3. Crear `data/donaciones.json` con 8 donaciones sintéticas distribuidas entre los 5 donantes, con fechas y formas de pago variadas. Importes variados entre 25 € y 500 €.
+4. Crear `docs/aviso-legal.md` con un borrador orientativo que mencione que es un texto de demo y no constituye asesoramiento jurídico.
+5. Crear `docs/politica-privacidad.md` con un borrador orientativo (responsable ficticio, finalidades, derechos ARCO, plazo de conservación) con la misma advertencia de demo.
+
+**Criterio de verificación:** Los cinco archivos existen, son JSON/Markdown válidos, no contienen datos reales y siguen el modelo de datos definido en `design.md`.
+
+---
+
+## TAREA 2 · Shell HTML, CSS base y sistema de diseño
+
+**Archivos a crear:**
+- `src/index.html`
+- `src/css/main.css`
+
+**Qué hacer:**
+1. Crear `src/index.html` con:
+   - `<!DOCTYPE html>`, `lang="es"`, `charset="UTF-8"`, `viewport` responsive.
+   - `<meta name="description">` con descripción de la app.
+   - `<link rel="stylesheet" href="css/main.css">`.
+   - Esqueleto semántico: `<header>` (con `<nav>`), `<main id="app-root">`, `<footer id="app-footer">`.
+   - `<script type="module" src="js/app.js">` al final del `<body>`.
+2. Crear `src/css/main.css` con:
+   - Variables CSS: colores (fondo, texto, primario, foco, error, borde), tipografía (familia, tamaños), espaciado (escala de 4px).
+   - Reset mínimo (`box-sizing: border-box`, `margin: 0`).
+   - Estilos de layout global: `body`, `.container`, `<main>`.
+   - Clase `.btn` con `min-height: 44px`, variantes `.btn-primario` y `.btn-secundario`.
+   - `:focus-visible` global.
+   - Estilos para formularios: `.form-group`, `label`, `input`, `select`.
+   - Estilos para tablas responsive (contenedor con `overflow-x: auto`).
+   - Bloque `@media print` que oculta `<nav>`, `<footer>`, `.btn`, `.no-print` y fija tipografía ≥ 11pt.
+   - Media queries mobile-first: base (320px+), 480px, 768px, 1024px.
+
+**Criterio de verificación:** Abrir `index.html` con un servidor local muestra una página en blanco sin errores en consola, con el esqueleto HTML correcto visible en el inspector.
+
+---
+
+## TAREA 3 · Router, Store y arranque de la app
+
+**Archivos a crear:**
+- `src/js/router.js`
+- `src/js/store.js`
+- `src/js/app.js`
+
+**Qué hacer:**
+1. Crear `src/js/store.js`:
+   - Constantes de claves de `localStorage` (`STORAGE_KEYS`).
+   - Función `initStore()`: comprueba si ya hay datos; si no, hace `fetch` a los tres JSON de `data/` y los escribe en `localStorage`.
+   - Funciones `getEntidad()`, `getDonantes()`, `getDonaciones()`.
+   - Funciones `saveDonante(donante)` y `saveDonacion(donacion)`: asignan ID incremental, guardan y devuelven el objeto guardado.
+2. Crear `src/js/router.js`:
+   - Tabla de rutas que mapea patrones hash a funciones de vista.
+   - Función `navigate(hash)` que actualiza `window.location.hash`.
+   - Escucha `hashchange` y `DOMContentLoaded` para renderizar la vista inicial.
+   - Extrae parámetros de ruta (ej. el `:id` de `#/certificado/DON001`).
+3. Crear `src/js/app.js`:
+   - Importa `initStore` y el router.
+   - En `DOMContentLoaded`: llama a `initStore()` (devuelve una Promise), luego inicializa el router.
+
+**Criterio de verificación:** Cambiar el hash en el navegador no provoca errores en consola. `localStorage` contiene los datos de los tres JSON tras la primera carga.
+
+---
+
+## TAREA 4 · Componentes transversales (nav, footer, modal)
+
+**Archivos a crear:**
+- `src/js/components/nav.js`
+- `src/js/components/footer.js`
+- `src/js/components/modal.js`
+
+**Qué hacer:**
+1. Crear `src/js/components/nav.js`:
+   - Función `renderNav()` que inyecta el `<nav>` en `<header>` con los cuatro enlaces de navegación.
+   - Marca el enlace activo según `window.location.hash` con `aria-current="page"`.
+   - Se llama una vez desde `app.js` tras `initStore`.
+2. Crear `src/js/components/footer.js`:
+   - Función `renderFooter()` que inyecta el `<footer>` con copyright, advertencia de datos ficticios y los dos enlaces legales.
+   - Los enlaces llaman a `openModal()` de `modal.js` con el contenido correspondiente.
+3. Crear `src/js/components/modal.js`:
+   - Función `openModal({ titulo, contenidoHtml })` que crea e inserta el modal en el DOM.
+   - `role="dialog"`, `aria-modal="true"`, `aria-labelledby` apuntando al `<h2>` del título.
+   - Trampa de foco (focus trap): Tab y Shift+Tab solo mueven el foco dentro del modal.
+   - Cierre con la tecla Escape y con el botón ×.
+   - Función `closeModal()` que elimina el modal del DOM y devuelve el foco al elemento que lo abrió.
+   - Los textos de `docs/aviso-legal.md` y `docs/politica-privacidad.md` se cargan mediante `fetch` desde `footer.js` y se pasan como HTML (convertidos de Markdown con una función de conversión mínima o ya pre-convertidos a HTML).
+
+**Criterio de verificación:** Los enlaces del footer abren el modal con el texto correcto. El modal se cierra con Escape y con el botón ×. El foco queda atrapado dentro del modal mientras está abierto.
+
+---
+
+## TAREA 5 · Vista: Ficha de la Entidad
+
+**Archivo a crear:**
+- `src/js/views/entidad.js`
+
+**Qué hacer:**
+1. Función `renderEntidad()` que:
+   - Recupera los datos de `store.getEntidad()`.
+   - Renderiza en `<main id="app-root">` una sección con `<h1>` y los campos: denominación, NIF, domicilio, y la mención literal completa a la Ley 49/2002.
+   - La mención a la ley aparece en un elemento tipográficamente destacado (ej. bloque con borde o fondo sutil) para que sea visible de forma clara.
+2. Registrar la ruta `#/` en el router para que llame a `renderEntidad()`.
+
+**Criterio de verificación:** Al cargar la app (o navegar a `#/`), se muestra la ficha con todos los datos de `data/entidad.json` y la mención completa a la Ley 49/2002 sin errores en consola.
+
+---
+
+## TAREA 6 · Vista: Donantes (listado + alta)
+
+**Archivo a crear:**
+- `src/js/views/donantes.js`
+
+**Qué hacer:**
+1. Función `renderListadoDonantes()`:
+   - Muestra una tabla responsive con: nombre, NIF enmascarado (ej. `0000***R`), fecha de alta y botones "Ver detalle" y "Nueva donación".
+   - Botón "Añadir donante" que navega a `#/donantes/nuevo`.
+2. Función `renderFormularioDonante()`:
+   - Formulario con: nombre/razón social, NIF, calle, número, CP, municipio, provincia.
+   - Bloque de información básica RGPD (texto visible, no expandible).
+   - Casilla de consentimiento desmarcada por defecto, `required`, con `<label>` asociado.
+   - Validación en cliente antes de llamar a `store.saveDonante()`: todos los campos obligatorios, formato NIF.
+   - Mensajes de error descriptivos asociados a cada campo (`aria-describedby`).
+   - Tras guardar con éxito: mensaje de confirmación y redirección a `#/donantes`.
+3. Función `renderDetalleDonante(id)`:
+   - Muestra todos los datos del donante (NIF completo en esta vista).
+   - Tabla con sus donaciones y enlace al certificado de cada una.
+   - Botón "Nueva donación para este donante" que navega a `#/donaciones/nueva` con el donante preseleccionado.
+4. Registrar las tres rutas en el router.
+
+**Criterio de verificación:** Se pueden listar, crear y ver donantes. El formulario no se guarda si falta algún campo o si el consentimiento no está marcado. El NIF queda enmascarado en el listado pero visible en el detalle.
+
+---
+
+## TAREA 7 · Vista: Donaciones (historial + nueva)
+
+**Archivo a crear:**
+- `src/js/views/donaciones.js`
+
+**Qué hacer:**
+1. Función `renderHistorialDonaciones()`:
+   - Tabla responsive con: nombre del donante, fecha, importe (formato `#.##0,00 €`), forma de pago y botón "Ver certificado".
+   - Botón "Registrar donación" que navega a `#/donaciones/nueva`.
+2. Función `renderFormularioDonacion(donanteIdPreseleccionado)`:
+   - `<select>` de donante (prellenado si se pasa `donanteIdPreseleccionado` por parámetro de hash).
+   - Campo de fecha (tipo `date`, no futura).
+   - Campo de importe (tipo `number`, positivo, con dos decimales).
+   - `<select>` de forma de pago con las cuatro opciones.
+   - Validación en cliente antes de llamar a `store.saveDonacion()`.
+   - Mensajes de error descriptivos por campo.
+   - Tras guardar: confirmación y redirección a `#/donaciones`.
+3. Registrar las dos rutas en el router.
+
+**Criterio de verificación:** Se pueden listar y crear donaciones. El historial muestra los datos precargados. Los importes se formatean correctamente. No se puede guardar una donación con fecha futura o importe negativo.
+
+---
+
+## TAREA 8 · Vista: Certificado individual imprimible
+
+**Archivo a crear:**
+- `src/js/views/certificado.js`
+
+**Qué hacer:**
+1. Función `renderCertificado(donacionId)`:
+   - Recupera la donación y el donante del store. Si no existen, muestra un mensaje de error.
+   - Genera el número de certificado: `CERT-{AÑO_DONACION}-{donacionId.padStart(5,'0')}`.
+   - Renderiza el certificado con la estructura legal exacta definida en `design.md` (sección 4):
+     1. Cabecera con datos de la entidad y número de certificado.
+     2. Mención literal a la Ley 49/2002.
+     3. Datos completos del donante.
+     4. Datos de la donación (fecha, importe, forma de pago).
+     5. Declaración de irrevocabilidad (texto literal).
+     6. Lugar, fecha de emisión y espacio para firma.
+   - Botón "Imprimir / Guardar como PDF" que llama a `window.print()` (con clase `.no-print` para que no aparezca en la impresión).
+2. Verificar que los estilos `@media print` de `main.css` ocultan nav, footer y botones, y que el certificado se imprime limpio.
+3. Registrar la ruta `#/certificado/:id` en el router.
+
+**Criterio de verificación:** Navegar a `#/certificado/DON001` muestra el certificado completo con todos los campos del Art. 24. El botón de impresión abre el diálogo del navegador. En la vista de impresión (Ctrl+P) solo aparece el contenido del certificado, sin navegación ni botones.
+
+---
+
+## TAREA 9 · Verificación final de accesibilidad y responsive
+
+**Sin archivos nuevos.** Revisión y corrección sobre los archivos existentes.
+
+**Qué comprobar y corregir:**
+
+| Comprobación | Herramienta / Método |
+|---|---|
+| Contraste de colores ≥ 4,5:1 | Inspeccionar variables CSS con DevTools > Accessibility |
+| Navegación completa por teclado | Recorrer la app entera usando solo Tab, Enter, Espacio, Escape |
+| Foco visible en todos los elementos | Comprobar visualmente el indicador `:focus-visible` |
+| Estructura de encabezados | DevTools > Accessibility tree o extensión Headings Map |
+| Labels en todos los inputs | Buscar en el código fuente `<input` sin `<label for` asociado |
+| Alt en imágenes | Buscar `<img` sin `alt` en el código fuente |
+| Vista móvil 320px | DevTools > Device toolbar, anchura 320px, sin scroll horizontal |
+| Botones ≥ 44×44px | DevTools > Computed styles sobre cada `.btn` |
+| Certificado en impresión | Ctrl+P en la vista del certificado; verificar que no aparecen nav ni botones |
+| Validez HTML | Pegar el HTML generado en validator.w3.org |
+
+**Criterio de verificación:** Ningún punto de la tabla anterior tiene defectos. Si se encuentran, se corrigen en los archivos correspondientes antes de dar la fase por completada.
+
+---
+
+## Resumen de entregas por tarea
+
+| Tarea | Archivos | Requisitos cubiertos |
+|---|---|---|
+| T1 · Datos y textos legales | `data/*.json`, `docs/*.md` | REQ-01-02, REQ-02-08, REQ-03-05, REQ-05-01, REQ-05-08 |
+| T2 · Shell y CSS | `src/index.html`, `src/css/main.css` | REQ-05-02 a REQ-05-07 (base) |
+| T3 · Router y Store | `src/js/router.js`, `store.js`, `app.js` | Infraestructura para todos los REQ |
+| T4 · Nav, Footer, Modal | `src/js/components/*.js` | REQ-05-01 |
+| T5 · Vista Entidad | `src/js/views/entidad.js` | REQ-01-01 a REQ-01-03 |
+| T6 · Vista Donantes | `src/js/views/donantes.js` | REQ-02-01 a REQ-02-08 |
+| T7 · Vista Donaciones | `src/js/views/donaciones.js` | REQ-03-01 a REQ-03-06 |
+| T8 · Vista Certificado | `src/js/views/certificado.js` | REQ-04-01 a REQ-04-05 |
+| T9 · Verificación final | (correcciones en archivos existentes) | REQ-05-02 a REQ-05-07 (verificación) |

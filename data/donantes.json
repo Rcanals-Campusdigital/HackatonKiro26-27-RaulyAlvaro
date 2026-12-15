@@ -1,0 +1,67 @@
+﻿[
+  {
+    "id": "D001",
+    "nombre": "Ana García López",
+    "nif": "00000001R",
+    "domicilio": {
+      "calle": "Avenida Inventada, 42, 2.º B",
+      "cp": "28080",
+      "municipio": "Madrid",
+      "provincia": "Madrid"
+    },
+    "fecha_alta": "2024-01-15",
+    "consentimiento_rgpd": true
+  },
+  {
+    "id": "D002",
+    "nombre": "Carlos Martínez Ruiz",
+    "nif": "00000002W",
+    "domicilio": {
+      "calle": "Calle Imaginaria, 7, 1.º A",
+      "cp": "08001",
+      "municipio": "Barcelona",
+      "provincia": "Barcelona"
+    },
+    "fecha_alta": "2024-02-03",
+    "consentimiento_rgpd": true
+  },
+  {
+    "id": "D003",
+    "nombre": "Luisa Fernández Torres",
+    "nif": "00000003A",
+    "domicilio": {
+      "calle": "Plaza de Prueba, 3, 3.º C",
+      "cp": "41001",
+      "municipio": "Sevilla",
+      "provincia": "Sevilla"
+    },
+    "fecha_alta": "2024-03-20",
+    "consentimiento_rgpd": true
+  },
+  {
+    "id": "D004",
+    "nombre": "Empresas Demo S.L.",
+    "nif": "B00000004",
+    "domicilio": {
+      "calle": "Polígono Ficticio, Nave 5",
+      "cp": "46001",
+      "municipio": "Valencia",
+      "provincia": "Valencia"
+    },
+    "fecha_alta": "2024-04-10",
+    "consentimiento_rgpd": true
+  },
+  {
+    "id": "D005",
+    "nombre": "Pedro Sánchez Vega",
+    "nif": "00000005M",
+    "domicilio": {
+      "calle": "Camino de Ejemplo, 18",
+      "cp": "50001",
+      "municipio": "Zaragoza",
+      "provincia": "Zaragoza"
+    },
+    "fecha_alta": "2024-05-08",
+    "consentimiento_rgpd": true
+  }
+]

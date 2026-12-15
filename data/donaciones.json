@@ -1,0 +1,58 @@
+[
+  {
+    "id": "DON001",
+    "donante_id": "D001",
+    "fecha": "2024-02-14",
+    "importe": 150.00,
+    "forma_pago": "transferencia"
+  },
+  {
+    "id": "DON002",
+    "donante_id": "D002",
+    "fecha": "2024-03-05",
+    "importe": 500.00,
+    "forma_pago": "domiciliacion"
+  },
+  {
+    "id": "DON003",
+    "donante_id": "D003",
+    "fecha": "2024-03-22",
+    "importe": 75.50,
+    "forma_pago": "tarjeta"
+  },
+  {
+    "id": "DON004",
+    "donante_id": "D001",
+    "fecha": "2024-04-01",
+    "importe": 200.00,
+    "forma_pago": "transferencia"
+  },
+  {
+    "id": "DON005",
+    "donante_id": "D004",
+    "fecha": "2024-04-18",
+    "importe": 350.00,
+    "forma_pago": "transferencia"
+  },
+  {
+    "id": "DON006",
+    "donante_id": "D005",
+    "fecha": "2024-05-10",
+    "importe": 25.00,
+    "forma_pago": "efectivo"
+  },
+  {
+    "id": "DON007",
+    "donante_id": "D002",
+    "fecha": "2024-06-01",
+    "importe": 500.00,
+    "forma_pago": "domiciliacion"
+  },
+  {
+    "id": "DON008",
+    "donante_id": "D003",
+    "fecha": "2024-07-15",
+    "importe": 120.00,
+    "forma_pago": "tarjeta"
+  }
+]
