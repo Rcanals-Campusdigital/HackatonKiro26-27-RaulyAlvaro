@@ -5,7 +5,7 @@
 import { getDonantes, getDonaciones, saveDonacion } from '../store.js';
 import { navegar } from '../router.js';
 import {
-  escapar, formatearFecha, formatearImporte, etiquetaFormaPago, listarFormasPago,
+  escapar, enmascararNif, formatearFecha, formatearImporte, etiquetaFormaPago, listarFormasPago,
 } from '../format.js';
 
 const CAMPOS = ['donante_id', 'fecha', 'importe', 'forma_pago'];
@@ -84,7 +84,8 @@ export function renderHistorialDonaciones({ aviso }) {
  */
 export function renderFormularioDonacion({ query }) {
   const opcionesDonante = getDonantes()
-    .map(d => `<option value="${escapar(d.id)}"${d.id === query.donante ? ' selected' : ''}>${escapar(d.nombre)} (${escapar(d.nif)})</option>`)
+    .filter(d => !d.tratamiento_limitado)
+    .map(d => `<option value="${escapar(d.id)}"${d.id === query.donante ? ' selected' : ''}>${escapar(d.nombre)} (${escapar(enmascararNif(d.nif))})</option>`)
     .join('');
   const opcionesPago = listarFormasPago()
     .map(([clave, etiqueta]) => `<option value="${clave}">${etiqueta}</option>`)

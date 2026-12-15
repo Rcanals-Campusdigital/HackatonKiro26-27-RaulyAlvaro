@@ -193,3 +193,77 @@ Modal accesible: `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, foco a
 | Mobile-first 320px | Media queries progresivas; `min-width` breakpoints: 480px, 768px, 1024px |
 | Botones 44×44px | `min-height: 44px; min-width: 44px` en la clase `.btn` |
 | Sin scroll horizontal | `overflow-x: hidden` en `body`; tablas con `overflow-x: auto` en su contenedor |
+
+---
+
+## 7. Protección de datos reforzada (Fase 2 · REQ-06)
+
+### 7.1 Módulos nuevos y cambios
+
+```
+src/js/
+├── constantes.js            ← NUEVO: VERSION_POLITICA, VERSION_ESQUEMA (única fuente)
+├── store.js                 ← migración de esquema, updateDonante, suprimirDonante
+├── components/
+│   ├── legal.js             ← NUEVO: TEXTOS_LEGALES y mostrarTextoLegal (compartido)
+│   ├── footer.js            ← usa legal.js
+│   └── modal.js             ← admite role="alertdialog" para confirmaciones
+└── views/donantes.js        ← enlace a política, edición, exportación, supresión, NIF enmascarado
+```
+
+Nueva ruta: `#/donantes/:id/editar`.
+
+### 7.2 Base jurídica y textos
+
+| Tratamiento | Base | Referencia |
+|---|---|---|
+| Registro de la donación y gestión del donante | Ejecución de la relación jurídica de donación | Art. 6.1.b RGPD |
+| Certificados, modelo 182, contabilidad | Obligación legal | Art. 6.1.c RGPD; Ley 49/2002; normativa tributaria y contable |
+| Comunicaciones opcionales | Consentimiento (no se envía ninguna) | Art. 6.1.a RGPD |
+
+La casilla del alta confirma la lectura de la información. No es la base del tratamiento. `legal.js` sustituye `{{VERSION_POLITICA}}` en el Markdown al renderizarlo, de modo que el literal de la versión solo existe en `constantes.js`. El aviso legal toma `inscripcion_registro` de `entidad.json` y ambos textos deben coincidir literalmente.
+
+### 7.3 Modelo de datos (v2)
+
+```json
+{
+  "id": "D001",
+  "nombre": "Ana García López",
+  "nif": "00000001R",
+  "domicilio": { "calle": "...", "cp": "28080", "municipio": "Madrid", "provincia": "Madrid" },
+  "fecha_alta": "2024-01-15",
+  "consentimiento_rgpd": {
+    "aceptado": true,
+    "fecha": "2024-01-15T10:30:00.000Z",
+    "version_politica": "1.0"
+  },
+  "tratamiento_limitado": { "fecha": "2025-02-01T09:00:00.000Z" }
+}
+```
+
+`tratamiento_limitado` es opcional y solo existe tras una solicitud de supresión con donaciones asociadas. Es una decisión de diseño: el RGPD no fija el mecanismo técnico.
+
+### 7.4 Versión de esquema y migración
+
+- Clave `ong_version_esquema` en `localStorage`. Valor actual: `VERSION_ESQUEMA = 2`. Ausente equivale a 1.
+- `initStore()` ejecuta `migrarEsquema()` antes de cualquier lectura. Si la versión guardada es menor que la actual, recorre los donantes, convierte `consentimiento_rgpd: true` en el objeto nuevo (`fecha` = `fecha_alta` + `T00:00:00.000Z`, `version_politica` = `"anterior-a-1.0"`), y guarda la nueva versión.
+- Idempotente: los donantes que ya tienen objeto no se tocan.
+- Si la precarga inicial se hace desde los JSON ya en v2, se escribe `ong_version_esquema` directamente.
+
+### 7.5 Ejercicio de derechos
+
+| Derecho | Interfaz | Lógica |
+|---|---|---|
+| Acceso y portabilidad (arts. 15 y 20) | Botón "Exportar datos del donante" | `Blob` JSON `{ donante, donaciones }` descargado con un enlace temporal. Se revoca la URL del objeto tras la descarga |
+| Rectificación (art. 16) | Ruta `#/donantes/:id/editar` | Misma función de validación que el alta. `updateDonante` conserva `id`, `fecha_alta` y `consentimiento_rgpd` |
+| Supresión (art. 17) | Botón "Eliminar donante" y modal `alertdialog` | `suprimirDonante` elimina si no hay donaciones. Con donaciones, marca `tratamiento_limitado`. En ambos casos, el modal explica antes el resultado (art. 17.3.b) |
+
+Mensajes en una región `role="status"` del detalle. El modal de confirmación pone el foco inicial en "Cancelar", atrapa el foco, se cierra con Escape y devuelve el foco al botón que lo abrió. Con tratamiento limitado, la vista oculta "Editar donante" y "Nueva donación para este donante", y el formulario de donación excluye ese donante del selector.
+
+### 7.6 NIF
+
+El detalle pinta `enmascararNif(nif)` y un botón con `aria-pressed`. Al alternarlo, la vista actualiza el texto del NIF y `aria-pressed`, y escribe en la región `role="status"` ("NIF visible." / "NIF oculto."). La etiqueta del botón es fija ("Mostrar NIF"): el estado lo comunica `aria-pressed`. El estado no se persiste: al recargar vuelve a enmascarado. El certificado usa el NIF completo por mandato del art. 24 Ley 49/2002.
+
+### 7.7 Seguridad: alcance y límites
+
+La aplicación no implementa autenticación, control de acceso ni cifrado. Los datos viven en el navegador y solo son válidos para demo con datos ficticios. En producción harían falta autenticación, control de acceso por roles, backend, y cifrado en tránsito (TLS) y en reposo. Esto se documenta en el README (T16).

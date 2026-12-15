@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "id": "D001",
     "nombre": "Ana García López",
@@ -10,7 +10,11 @@
       "provincia": "Madrid"
     },
     "fecha_alta": "2024-01-15",
-    "consentimiento_rgpd": true
+    "consentimiento_rgpd": {
+      "aceptado": true,
+      "fecha": "2024-01-15T10:30:00.000Z",
+      "version_politica": "1.0"
+    }
   },
   {
     "id": "D002",
@@ -23,7 +27,11 @@
       "provincia": "Barcelona"
     },
     "fecha_alta": "2024-02-03",
-    "consentimiento_rgpd": true
+    "consentimiento_rgpd": {
+      "aceptado": true,
+      "fecha": "2024-02-03T10:30:00.000Z",
+      "version_politica": "1.0"
+    }
   },
   {
     "id": "D003",
@@ -36,7 +44,11 @@
       "provincia": "Sevilla"
     },
     "fecha_alta": "2024-03-20",
-    "consentimiento_rgpd": true
+    "consentimiento_rgpd": {
+      "aceptado": true,
+      "fecha": "2024-03-20T10:30:00.000Z",
+      "version_politica": "1.0"
+    }
   },
   {
     "id": "D004",
@@ -49,7 +61,11 @@
       "provincia": "Valencia"
     },
     "fecha_alta": "2024-04-10",
-    "consentimiento_rgpd": true
+    "consentimiento_rgpd": {
+      "aceptado": true,
+      "fecha": "2024-04-10T10:30:00.000Z",
+      "version_politica": "1.0"
+    }
   },
   {
     "id": "D005",
@@ -62,6 +78,10 @@
       "provincia": "Zaragoza"
     },
     "fecha_alta": "2024-05-08",
-    "consentimiento_rgpd": true
+    "consentimiento_rgpd": {
+      "aceptado": true,
+      "fecha": "2024-05-08T10:30:00.000Z",
+      "version_politica": "1.0"
+    }
   }
 ]

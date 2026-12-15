@@ -3,11 +3,33 @@
  * Gestión de Donaciones ONG · Ley 49/2002
  */
 
+import { VERSION_POLITICA, VERSION_ESQUEMA } from './constantes.js';
+
 const STORAGE_KEYS = {
   ENTIDAD:    'ong_entidad',
   DONANTES:   'ong_donantes',
   DONACIONES: 'ong_donaciones',
+  VERSION_ESQUEMA: 'ong_version_esquema',
 };
+
+/**
+ * Migra los datos guardados al esquema vigente. Es idempotente.
+ * Esquema 1 → 2: `consentimiento_rgpd` pasa de booleano a objeto con fecha y versión.
+ */
+function migrarEsquema() {
+  const guardada = parseInt(localStorage.getItem(STORAGE_KEYS.VERSION_ESQUEMA), 10) || 1;
+  if (guardada >= VERSION_ESQUEMA) return;
+  const donantes = getDonantes().map(d => typeof d.consentimiento_rgpd === 'object' && d.consentimiento_rgpd !== null ? d : {
+    ...d,
+    consentimiento_rgpd: {
+      aceptado: d.consentimiento_rgpd === true,
+      fecha: `${d.fecha_alta}T00:00:00.000Z`,
+      version_politica: 'anterior-a-1.0',
+    },
+  });
+  localStorage.setItem(STORAGE_KEYS.DONANTES, JSON.stringify(donantes));
+  localStorage.setItem(STORAGE_KEYS.VERSION_ESQUEMA, String(VERSION_ESQUEMA));
+}
 
 /**
  * Inicializa el store: si no hay datos en localStorage, los carga desde
@@ -20,7 +42,10 @@ export async function initStore() {
     !localStorage.getItem(STORAGE_KEYS.DONANTES) ||
     !localStorage.getItem(STORAGE_KEYS.DONACIONES);
 
-  if (!necesitaCarga) return;
+  if (!necesitaCarga) {
+    migrarEsquema();
+    return;
+  }
 
   const [entidad, donantes, donaciones] = await Promise.all([
     fetch('../data/entidad.json').then(r => r.json()),
@@ -31,6 +56,7 @@ export async function initStore() {
   localStorage.setItem(STORAGE_KEYS.ENTIDAD,    JSON.stringify(entidad));
   localStorage.setItem(STORAGE_KEYS.DONANTES,   JSON.stringify(donantes));
   localStorage.setItem(STORAGE_KEYS.DONACIONES, JSON.stringify(donaciones));
+  localStorage.setItem(STORAGE_KEYS.VERSION_ESQUEMA, String(VERSION_ESQUEMA));
 }
 
 /**
@@ -92,11 +118,51 @@ export function saveDonante(datos) {
     ...datos,
     id: generarIdDonante(),
     fecha_alta: new Date().toISOString().slice(0, 10),
-    consentimiento_rgpd: true,
+    consentimiento_rgpd: {
+      aceptado: true,
+      fecha: new Date().toISOString(),
+      version_politica: VERSION_POLITICA,
+    },
   };
   donantes.push(nuevo);
   localStorage.setItem(STORAGE_KEYS.DONANTES, JSON.stringify(donantes));
   return nuevo;
+}
+
+/**
+ * Rectifica los datos de un donante. Conserva id, fecha de alta y consentimiento.
+ * No actúa sobre donantes con el tratamiento limitado.
+ * @param {string} id
+ * @param {Object} datos - Nombre, NIF y domicilio ya validados.
+ * @returns {Object|null} El donante actualizado, o null si no existe o está limitado.
+ */
+export function updateDonante(id, datos) {
+  const donantes = getDonantes();
+  const indice = donantes.findIndex(d => d.id === id);
+  if (indice === -1 || donantes[indice].tratamiento_limitado) return null;
+  donantes[indice] = { ...donantes[indice], ...datos };
+  localStorage.setItem(STORAGE_KEYS.DONANTES, JSON.stringify(donantes));
+  return donantes[indice];
+}
+
+/**
+ * Atiende una solicitud de supresión (art. 17 RGPD).
+ * Sin donaciones, elimina al donante. Con donaciones, las conserva por obligación
+ * legal (art. 17.3.b) y marca al donante con el tratamiento limitado.
+ * @param {string} id
+ * @returns {'eliminado'|'limitado'|null} Resultado, o null si el donante no existe.
+ */
+export function suprimirDonante(id) {
+  const donantes = getDonantes();
+  const donante = donantes.find(d => d.id === id);
+  if (!donante) return null;
+  if (getDonaciones().some(d => d.donante_id === id)) {
+    donante.tratamiento_limitado = { fecha: new Date().toISOString() };
+    localStorage.setItem(STORAGE_KEYS.DONANTES, JSON.stringify(donantes));
+    return 'limitado';
+  }
+  localStorage.setItem(STORAGE_KEYS.DONANTES, JSON.stringify(donantes.filter(d => d.id !== id)));
+  return 'eliminado';
 }
 
 /**

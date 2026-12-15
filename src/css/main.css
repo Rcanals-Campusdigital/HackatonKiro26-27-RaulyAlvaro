@@ -140,6 +140,9 @@ body {
   text-decoration: none;
   margin-right: var(--esp-4);
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 #app-nav .nav-marca:focus-visible {
@@ -200,6 +203,9 @@ body {
 #app-footer a {
   color: #93c5fd;
   text-decoration: underline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 #app-footer a:hover {
@@ -281,8 +287,17 @@ p {
   background-color: var(--color-aviso-fondo);
 }
 
+.btn-peligro {
+  background-color: var(--color-error);
+  color: #ffffff;
+  border-color: var(--color-error);
+}
+.btn-peligro:hover {
+  background-color: #991b1b;
+  border-color: #991b1b;
+}
 .btn-sm {
-  min-height: 36px;
+  min-height: 44px;
   padding: var(--esp-1) var(--esp-3);
   font-size: var(--tam-sm);
 }

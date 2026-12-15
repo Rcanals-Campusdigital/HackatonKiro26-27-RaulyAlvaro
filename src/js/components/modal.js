@@ -45,21 +45,23 @@ function gestionarTeclado(e) {
 
 /**
  * Abre un modal con título y contenido HTML ya saneado.
- * @param {{titulo: string, contenidoHtml: string}} opciones
+ * Con rol 'alertdialog' el contenido se asocia como descripción del diálogo.
+ * @param {{titulo: string, contenidoHtml: string, rol?: 'dialog'|'alertdialog', focoInicial?: string}} opciones
+ *   focoInicial: selector (dentro del modal) del elemento que recibe el foco al abrir.
  */
-export function openModal({ titulo, contenidoHtml }) {
+export function openModal({ titulo, contenidoHtml, rol = 'dialog', focoInicial = '.modal-cerrar' }) {
   closeModal();
   elementoPrevio = document.activeElement;
 
   const fondo = document.createElement('div');
   fondo.className = 'modal-fondo';
   fondo.innerHTML = `
-    <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal-caja" role="${rol}" aria-modal="true" aria-labelledby="modal-titulo"${rol === 'alertdialog' ? ' aria-describedby="modal-cuerpo"' : ''}>
       <div class="modal-cabecera">
         <h2 id="modal-titulo"></h2>
         <button type="button" class="modal-cerrar" aria-label="Cerrar ventana">&times;</button>
       </div>
-      <div class="modal-cuerpo">${contenidoHtml}</div>
+      <div class="modal-cuerpo" id="modal-cuerpo" tabindex="0">${contenidoHtml}</div>
     </div>`;
   fondo.querySelector('#modal-titulo').textContent = titulo;
 
@@ -71,5 +73,5 @@ export function openModal({ titulo, contenidoHtml }) {
   document.body.appendChild(fondo);
   fondoActivo = fondo;
   document.addEventListener('keydown', gestionarTeclado);
-  fondo.querySelector('.modal-cerrar').focus();
+  fondo.querySelector(focoInicial).focus();
 }

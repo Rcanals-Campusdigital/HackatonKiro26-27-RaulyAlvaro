@@ -91,3 +91,68 @@
 - **REQ-05-06** Las imágenes funcionales tienen `alt` descriptivo; los iconos decorativos tienen `aria-hidden="true"`.
 - **REQ-05-07** El diseño es funcional desde 320 px sin desplazamiento horizontal. Los botones tienen área táctil de al menos 44×44 px.
 - **REQ-05-08** Todos los datos de demo (nombres, NIF, direcciones) son ficticios. Ningún archivo contiene datos personales reales, contraseñas ni claves API.
+
+---
+
+## REQ-06 · Protección de datos reforzada
+
+> Versión 1.1 · Fase 2. Origen: revisión de protección de datos (RGPD, LOPDGDD, LSSI). Los textos legales son orientativos y no constituyen asesoramiento jurídico.
+
+**Como** responsable de la ONG,
+**quiero** que la aplicación trate los datos de los donantes conforme a RGPD, LOPDGDD y LSSI,
+**para** informar con coherencia, acreditar el consentimiento y atender el ejercicio de derechos.
+
+### REQ-06-A · Textos legales coherentes
+
+- **REQ-06-01** La política de privacidad y el bloque de información básica del formulario de donantes citan la misma base jurídica: ejecución de la relación jurídica de donación (art. 6.1.b RGPD) y obligación legal (art. 6.1.c RGPD; Ley 49/2002 y normativa tributaria y contable). Ningún texto presenta el consentimiento como base del tratamiento de los datos de la donación.
+- **REQ-06-02** Ambos textos indican que el consentimiento solo aplicaría a comunicaciones opcionales y que la aplicación no envía ninguna.
+- **REQ-06-03** La casilla del formulario sigue desmarcada por defecto y es obligatoria. Su etiqueta dice que la persona ha leído la información de protección de datos, no que consiente el tratamiento.
+- **REQ-06-04** La política incluye: derecho a retirar el consentimiento (para comunicaciones opcionales), contacto ficticio del Delegado de Protección de Datos, procedencia de los datos (facilitados por la propia persona donante), ausencia de decisiones automatizadas y elaboración de perfiles, y la AEAT como destinataria por obligación legal (certificados y modelo 182).
+- **REQ-06-05** Los plazos de conservación citan la normativa aplicable y aclaran que las donaciones y los certificados se conservan durante el plazo legal.
+- **REQ-06-06** Todos los textos legales conservan el aviso "texto orientativo, no asesoramiento jurídico".
+- **REQ-06-07** El aviso legal incluye los datos de inscripción registral exigidos por el art. 10 LSSI. El valor coincide literalmente con `inscripcion_registro` de `data/entidad.json`.
+
+### REQ-06-B · Acceso a la política desde el alta
+
+- **REQ-06-08** En el bloque de información básica, "Política de Privacidad" es un enlace (`<a>`) que abre el modal existente con la política completa. Es operable con teclado y su nombre accesible es claro.
+- **REQ-06-09** La función `mostrarTextoLegal` vive en un módulo compartido y la usan el pie de página y el formulario. No queda ninguna copia duplicada.
+
+### REQ-06-C · Registro del consentimiento
+
+- **REQ-06-10** El campo `consentimiento_rgpd` pasa de `true` a `{ aceptado, fecha, version_politica }`. `fecha` es ISO 8601 con hora. `version_politica` toma su valor de la constante `VERSION_POLITICA`.
+- **REQ-06-11** `VERSION_POLITICA` se define en un único módulo y la política la muestra sin repetir el literal.
+- **REQ-06-12** `data/donantes.json` usa la nueva estructura con datos ficticios.
+- **REQ-06-13** El almacenamiento tiene una versión de esquema. Al arrancar, una migración convierte los datos antiguos (`consentimiento_rgpd: true`) a la estructura nueva sin perder donantes ni donaciones. Si el valor antiguo es `true`, queda `aceptado: true`, `fecha` a partir de `fecha_alta` y `version_politica: "anterior-a-1.0"`. La migración es idempotente.
+- **REQ-06-14** El detalle del donante muestra la versión de la política y la fecha de aceptación.
+
+### REQ-06-D · Ejercicio de derechos desde la aplicación
+
+- **REQ-06-15** (Acceso y portabilidad) El detalle ofrece el botón "Exportar datos del donante". Descarga un JSON (`donante-{id}.json`) con los datos personales y las donaciones del donante, y anuncia el resultado en una región `role="status"`.
+- **REQ-06-16** (Rectificación) El detalle ofrece "Editar donante". El formulario reutiliza las validaciones del alta (campos obligatorios y formato de NIF) y conserva `id`, `fecha_alta` y `consentimiento_rgpd`. Los errores se asocian a cada campo con `aria-describedby`.
+- **REQ-06-17** (Supresión) El botón "Eliminar donante" abre un modal accesible de confirmación (`role="alertdialog"`, foco atrapado, Escape cancela, foco inicial en "Cancelar").
+- **REQ-06-18** Si el donante no tiene donaciones, se elimina de `localStorage` y se redirige al listado con un mensaje `role="status"`.
+- **REQ-06-19** Si tiene donaciones, no se elimina. Se explica que deben conservarse por obligación legal (art. 17.3.b RGPD) y que el tratamiento queda limitado. El donante queda marcado con `tratamiento_limitado` (con fecha). Mientras esté marcado, no se puede editar ni registrar nuevas donaciones para él. Sus donaciones y certificados siguen consultables.
+- **REQ-06-20** Exportar, editar y eliminar funcionan solo con teclado. Todos los mensajes de estado usan `role="status"`. Los botones miden al menos 44×44 px.
+
+### REQ-06-E · Minimización de exposición del NIF
+
+- **REQ-06-21** El detalle del donante muestra el NIF enmascarado por defecto, con un botón "Mostrar NIF" con `aria-pressed="false"`. Al activarlo pasa a `aria-pressed="true"` y se muestra el NIF completo. La etiqueta no cambia, para no duplicar el estado que ya comunica `aria-pressed`. El cambio se anuncia con `role="status"` ("NIF visible." / "NIF oculto.").
+- **REQ-06-22** El NIF completo solo aparece sin acción del usuario en el certificado (art. 24 Ley 49/2002). No aparece completo en listados, selectores, en el detalle por defecto ni en mensajes de estado.
+- **REQ-06-23** No hay login ni contraseñas en el repositorio.
+
+### REQ-06-F · Documentación
+
+- **REQ-06-24** El `Readme.md` conserva el briefing del reto y añade al principio: instrucciones para arrancar en local, sección "Protección de datos" (datos tratados, medidas, derechos implementados, limitaciones) y lista de comprobación de accesibilidad y responsive.
+- **REQ-06-25** El README documenta la limitación de seguridad (sin autenticación, datos en el navegador, solo válido para demo con datos ficticios) y lo necesario en producción: autenticación, control de acceso, backend, cifrado en tránsito y en reposo.
+
+### Trazabilidad requisito → tarea
+
+| Requisito | Tarea |
+|---|---|
+| REQ-06-01 a 06-06 | T10 |
+| REQ-06-07 | T11 |
+| REQ-06-08, 06-09 | T12 |
+| REQ-06-10 a 06-14 | T13 |
+| REQ-06-15 a 06-20 | T14 |
+| REQ-06-21 a 06-23 | T15 |
+| REQ-06-24, 06-25 | T16 |

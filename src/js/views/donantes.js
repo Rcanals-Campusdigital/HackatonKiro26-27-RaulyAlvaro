@@ -1,11 +1,12 @@
 /**
- * donantes.js — Vistas: listado, alta y detalle de donantes.
+ * donantes.js — Vistas: listado, alta, edición y detalle de donantes.
  */
-
-import { getDonantes, getDonaciones, saveDonante } from '../store.js';
+import { getDonantes, getDonaciones, saveDonante, updateDonante, suprimirDonante } from '../store.js';
 import { navegar } from '../router.js';
+import { mostrarTextoLegal } from '../components/legal.js';
+import { openModal, closeModal } from '../components/modal.js';
 import {
-  escapar, enmascararNif, formatearFecha, formatearImporte,
+  escapar, enmascararNif, formatearFecha, formatearFechaHora, formatearImporte,
   etiquetaFormaPago, formatearDomicilio,
 } from '../format.js';
 
@@ -22,12 +23,11 @@ const CAMPOS = [
 ];
 
 /**
- * Valida los datos del formulario de donante.
+ * Valida los datos personales del formulario de donante.
  * @param {Object} valores
- * @param {boolean} consentimiento
  * @returns {Object} Mapa campo → mensaje de error (vacío si todo es válido).
  */
-function validar(valores, consentimiento) {
+function validar(valores) {
   const errores = {};
   for (const { id, obligatorio } of CAMPOS) {
     if (!valores[id]) errores[id] = `Indica ${obligatorio}.`;
@@ -38,10 +38,105 @@ function validar(valores, consentimiento) {
   if (valores.cp && !RE_CP.test(valores.cp)) {
     errores.cp = 'El código postal debe tener 5 dígitos.';
   }
-  if (!consentimiento) {
-    errores.consentimiento = 'Debes aceptar el tratamiento de tus datos para continuar.';
-  }
   return errores;
+}
+
+/**
+ * Convierte los valores del formulario en los datos personales del donante.
+ * @param {Object} valores
+ * @returns {{nombre: string, nif: string, domicilio: Object}}
+ */
+function datosDonante(valores) {
+  return {
+    nombre: valores.nombre,
+    nif: valores.nif,
+    domicilio: {
+      calle: valores.calle,
+      cp: valores.cp,
+      municipio: valores.municipio,
+      provincia: valores.provincia,
+    },
+  };
+}
+
+/**
+ * Genera el HTML de un campo de texto con su etiqueta y su mensaje de error.
+ * @param {{id: string, etiqueta: string}} campo
+ * @param {Object} valores - Valores iniciales por id de campo.
+ * @returns {string}
+ */
+function campoTexto({ id, etiqueta }, valores) {
+  return `
+    <div class="form-grupo">
+      <label for="${id}">${etiqueta}<span class="obligatorio" aria-hidden="true">*</span></label>
+      <input type="text" id="${id}" name="${id}" value="${escapar(valores[id] ?? '')}" required aria-describedby="error-${id}" autocomplete="off">
+      <p class="form-error" id="error-${id}"></p>
+    </div>`;
+}
+
+/**
+ * Genera el HTML de los campos personales del donante (comunes al alta y la edición).
+ * @param {Object} [valores] - Valores iniciales por id de campo.
+ * @returns {string}
+ */
+function camposDonante(valores = {}) {
+  const [nombre, nif, calle, cp, municipio, provincia] = CAMPOS;
+  return `
+      <p>Los campos marcados con <span aria-hidden="true">*</span><span class="visually-hidden">asterisco</span> son obligatorios.</p>
+      ${campoTexto(nombre, valores)}
+      ${campoTexto(nif, valores)}
+      ${campoTexto(calle, valores)}
+      <div class="form-fila">
+        ${campoTexto(cp, valores)}
+        ${campoTexto(municipio, valores)}
+      </div>
+      ${campoTexto(provincia, valores)}`;
+}
+
+/**
+ * Conecta el envío del formulario con la validación compartida entre alta y edición.
+ * @param {HTMLFormElement} formulario
+ * @param {{conConfirmacionLectura: boolean, alValidar: function(Object): void}} opciones
+ */
+function gestionarEnvio(formulario, { conConfirmacionLectura, alValidar }) {
+  formulario.addEventListener('submit', e => {
+    e.preventDefault();
+    const valores = Object.fromEntries(
+      CAMPOS.map(({ id }) => [id, formulario.elements[id].value.trim()])
+    );
+    valores.nif = valores.nif.toUpperCase();
+    const errores = validar(valores);
+    const ids = CAMPOS.map(c => c.id);
+    if (conConfirmacionLectura) {
+      ids.push('consentimiento');
+      if (!formulario.elements.consentimiento.checked) {
+        errores.consentimiento = 'Debes confirmar que has leído la información sobre protección de datos para continuar.';
+      }
+    }
+    for (const id of ids) {
+      const campo = formulario.elements[id];
+      const aviso = document.getElementById(`error-${id}`);
+      aviso.textContent = errores[id] || '';
+      aviso.classList.toggle('visible', Boolean(errores[id]));
+      campo.setAttribute('aria-invalid', errores[id] ? 'true' : 'false');
+    }
+    const primerError = ids.find(id => errores[id]);
+    if (primerError) {
+      formulario.elements[primerError].focus();
+      return;
+    }
+    alValidar(valores);
+  });
+}
+
+/**
+ * Muestra el mensaje de donante inexistente.
+ */
+function renderNoEncontrado() {
+  document.getElementById('app-root').innerHTML = `
+    <h1>Donante no encontrado</h1>
+    <p class="bloque-error" role="alert">No existe ningún donante con el identificador indicado.</p>
+    <a class="btn btn-secundario" href="#/donantes">Volver al listado</a>`;
 }
 
 /**
@@ -81,45 +176,28 @@ export function renderListadoDonantes({ aviso }) {
  * Renderiza el formulario de alta de donante.
  */
 export function renderFormularioDonante() {
-  const grupo = ({ id, etiqueta }, tipoInput = 'text') => `
-    <div class="form-grupo">
-      <label for="${id}">${etiqueta}<span class="obligatorio" aria-hidden="true">*</span></label>
-      <input type="${tipoInput}" id="${id}" name="${id}" required aria-describedby="error-${id}" autocomplete="off">
-      <p class="form-error" id="error-${id}"></p>
-    </div>`;
-  const [nombre, nif, calle, cp, municipio, provincia] = CAMPOS;
-
   document.getElementById('app-root').innerHTML = `
     <h1>Alta de donante</h1>
     <form id="form-donante" class="tarjeta" novalidate>
-      <p>Los campos marcados con <span aria-hidden="true">*</span><span class="visually-hidden">asterisco</span> son obligatorios.</p>
-      ${grupo(nombre)}
-      ${grupo(nif)}
-      ${grupo(calle)}
-      <div class="form-fila">
-        ${grupo(cp)}
-        ${grupo(municipio)}
-      </div>
-      ${grupo(provincia)}
-
+      ${camposDonante()}
       <div class="bloque-rgpd" id="info-rgpd">
         <p><strong>Información básica sobre protección de datos</strong></p>
         <p><strong>Responsable:</strong> Fundación Solidaria Esperanza (entidad ficticia).
         <strong>Finalidad:</strong> gestionar las donaciones y emitir certificados fiscales.
-        <strong>Base jurídica:</strong> consentimiento y obligación legal (Ley 49/2002).
-        <strong>Destinatarios:</strong> no se ceden datos a terceros salvo obligación legal.
+        <strong>Base jurídica:</strong> ejecución de la relación jurídica de donación y obligación legal (art. 6.1.b y 6.1.c RGPD; Ley 49/2002 y normativa tributaria y contable).
+        No se solicita consentimiento: solo se necesitaría para comunicaciones opcionales y esta aplicación no envía ninguna.
+        <strong>Procedencia:</strong> los datos los facilitas tú.
+        <strong>Destinatarios:</strong> la Agencia Tributaria (AEAT), por obligación legal (certificados y modelo 182). No se ceden datos a otros terceros.
         <strong>Derechos:</strong> acceso, rectificación, supresión, oposición, limitación y portabilidad.
-        Más información en la Política de Privacidad (texto orientativo).</p>
+        Más información en la <a href="#" data-legal="politica-privacidad">Política de Privacidad<span class="visually-hidden"> (se abre en una ventana modal)</span></a> (texto orientativo, no asesoramiento jurídico).</p>
       </div>
-
       <div class="form-grupo">
         <div class="form-grupo-inline">
           <input type="checkbox" id="consentimiento" name="consentimiento" required aria-describedby="info-rgpd error-consentimiento">
-          <label for="consentimiento">He leído la información sobre protección de datos y consiento el tratamiento de mis datos para las finalidades indicadas.<span class="obligatorio" aria-hidden="true">*</span></label>
+          <label for="consentimiento">He leído la información sobre protección de datos.<span class="obligatorio" aria-hidden="true">*</span></label>
         </div>
         <p class="form-error" id="error-consentimiento"></p>
       </div>
-
       <div class="form-acciones">
         <button type="submit" class="btn btn-primario">Guardar donante</button>
         <a class="btn btn-secundario" href="#/donantes">Cancelar</a>
@@ -127,58 +205,129 @@ export function renderFormularioDonante() {
     </form>`;
 
   const formulario = document.getElementById('form-donante');
-  formulario.addEventListener('submit', e => {
+  formulario.querySelector('[data-legal]').addEventListener('click', e => {
     e.preventDefault();
-    const valores = Object.fromEntries(
-      CAMPOS.map(({ id }) => [id, formulario.elements[id].value.trim()])
-    );
-    valores.nif = valores.nif.toUpperCase();
-    const consentimiento = formulario.elements.consentimiento.checked;
-
-    const errores = validar(valores, consentimiento);
-    for (const id of [...CAMPOS.map(c => c.id), 'consentimiento']) {
-      const campo = formulario.elements[id];
-      const aviso = document.getElementById(`error-${id}`);
-      aviso.textContent = errores[id] || '';
-      aviso.classList.toggle('visible', Boolean(errores[id]));
-      campo.setAttribute('aria-invalid', errores[id] ? 'true' : 'false');
-    }
-
-    const primerError = Object.keys(errores)[0];
-    if (primerError) {
-      formulario.elements[primerError].focus();
-      return;
-    }
-
-    saveDonante({
-      nombre: valores.nombre,
-      nif: valores.nif,
-      domicilio: {
-        calle: valores.calle,
-        cp: valores.cp,
-        municipio: valores.municipio,
-        provincia: valores.provincia,
-      },
-    });
-    navegar('/donantes', 'Donante guardado correctamente.');
+    mostrarTextoLegal(e.currentTarget.dataset.legal);
+  });
+  gestionarEnvio(formulario, {
+    conConfirmacionLectura: true,
+    alValidar: valores => {
+      saveDonante(datosDonante(valores));
+      navegar('/donantes', 'Donante guardado correctamente.');
+    },
   });
 }
 
 /**
- * Renderiza el detalle de un donante con sus donaciones.
+ * Renderiza el formulario de rectificación de datos de un donante.
  * @param {{params: {id: string}}} contexto
  */
-export function renderDetalleDonante({ params }) {
+export function renderEditarDonante({ params }) {
   const donante = getDonantes().find(d => d.id === params.id);
   if (!donante) {
-    document.getElementById('app-root').innerHTML = `
-      <h1>Donante no encontrado</h1>
-      <p class="bloque-error" role="alert">No existe ningún donante con el identificador indicado.</p>
-      <a class="btn btn-secundario" href="#/donantes">Volver al listado</a>`;
+    renderNoEncontrado();
     return;
   }
+  if (donante.tratamiento_limitado) {
+    document.getElementById('app-root').innerHTML = `
+      <h1>Editar donante</h1>
+      <p class="bloque-error" role="alert">El tratamiento de los datos de este donante está limitado, por lo que no se pueden modificar.</p>
+      <a class="btn btn-secundario" href="#/donantes/${escapar(donante.id)}">Volver al detalle</a>`;
+    return;
+  }
+  document.getElementById('app-root').innerHTML = `
+    <h1>Editar donante</h1>
+    <form id="form-donante" class="tarjeta" novalidate>
+      ${camposDonante({ nombre: donante.nombre, nif: donante.nif, ...donante.domicilio })}
+      <div class="form-acciones">
+        <button type="submit" class="btn btn-primario">Guardar cambios</button>
+        <a class="btn btn-secundario" href="#/donantes/${escapar(donante.id)}">Cancelar</a>
+      </div>
+    </form>`;
 
+  gestionarEnvio(document.getElementById('form-donante'), {
+    conConfirmacionLectura: false,
+    alValidar: valores => {
+      updateDonante(donante.id, datosDonante(valores));
+      navegar(`/donantes/${donante.id}`, 'Datos del donante actualizados correctamente.');
+    },
+  });
+}
+
+/**
+ * Escribe un mensaje en la región de estado del detalle para que se anuncie.
+ * @param {string} texto
+ */
+function anunciar(texto) {
+  const region = document.getElementById('estado-donante');
+  region.textContent = '';
+  region.classList.remove('bloque-exito');
+  setTimeout(() => {
+    region.textContent = texto;
+    region.classList.add('bloque-exito');
+  }, 50);
+}
+
+/**
+ * Descarga un JSON con los datos personales y las donaciones del donante.
+ * @param {Object} donante
+ * @param {Array} donaciones
+ */
+function exportarDatos(donante, donaciones) {
+  const contenido = JSON.stringify({ exportado_el: new Date().toISOString(), donante, donaciones }, null, 2);
+  const url = URL.createObjectURL(new Blob([contenido], { type: 'application/json' }));
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = `donante-${donante.id}.json`;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Abre el modal de confirmación de supresión. Si hay donaciones, explica que se
+ * conservan por obligación legal y que solo se limitará el tratamiento.
+ * @param {Object} donante
+ * @param {number} numDonaciones
+ * @param {function(): void} alConfirmar
+ */
+function confirmarSupresion(donante, numDonaciones, alConfirmar) {
+  const nombre = escapar(donante.nombre);
+  const explicacion = numDonaciones > 0
+    ? `<p>${nombre} tiene ${numDonaciones === 1 ? '1 donación registrada' : `${numDonaciones} donaciones registradas`}. Deben conservarse por obligación legal (art. 17.3.b RGPD), por lo que el donante no se eliminará.</p>
+       <p>Si continúas, se limitará el tratamiento de sus datos: no se podrán modificar ni registrar nuevas donaciones, y las donaciones y certificados seguirán disponibles durante el plazo legal.</p>`
+    : `<p>Se eliminarán de forma definitiva los datos de ${nombre}. Esta acción no se puede deshacer.</p>`;
+  openModal({
+    titulo: 'Eliminar donante',
+    rol: 'alertdialog',
+    focoInicial: '#cancelar-supresion',
+    contenidoHtml: `
+      ${explicacion}
+      <div class="form-acciones">
+        <button type="button" class="btn btn-secundario" id="cancelar-supresion">Cancelar</button>
+        <button type="button" class="btn btn-peligro" id="confirmar-supresion">${numDonaciones > 0 ? 'Limitar tratamiento' : 'Eliminar definitivamente'}</button>
+      </div>`,
+  });
+  document.getElementById('cancelar-supresion').addEventListener('click', closeModal);
+  document.getElementById('confirmar-supresion').addEventListener('click', () => {
+    closeModal();
+    alConfirmar();
+  });
+}
+
+/**
+ * Renderiza el detalle de un donante con sus donaciones y el ejercicio de derechos.
+ * @param {{params: {id: string}, aviso?: string|null}} contexto
+ */
+export function renderDetalleDonante({ params, aviso = null }) {
+  const donante = getDonantes().find(d => d.id === params.id);
+  if (!donante) {
+    renderNoEncontrado();
+    return;
+  }
   const donaciones = getDonaciones().filter(d => d.donante_id === donante.id);
+  const limitado = Boolean(donante.tratamiento_limitado);
   const filas = donaciones.map(d => `
     <tr>
       <td>${escapar(formatearFecha(d.fecha))}</td>
@@ -190,15 +339,32 @@ export function renderDetalleDonante({ params }) {
   document.getElementById('app-root').innerHTML = `
     <div class="seccion-cabecera">
       <h1>${escapar(donante.nombre)}</h1>
-      <a class="btn btn-primario" href="#/donaciones/nueva?donante=${escapar(donante.id)}">Nueva donación para este donante</a>
+      ${limitado ? '' : `<a class="btn btn-primario" href="#/donaciones/nueva?donante=${escapar(donante.id)}">Nueva donación para este donante</a>`}
     </div>
+    <p id="estado-donante" role="status"></p>
+    ${limitado ? `<p class="bloque-destacado">El tratamiento de los datos de este donante está limitado desde el ${escapar(formatearFechaHora(donante.tratamiento_limitado.fecha))}. Sus donaciones y certificados se conservan durante el plazo legal (art. 17.3.b RGPD).</p>` : ''}
     <section class="tarjeta" aria-labelledby="titulo-datos">
       <h2 id="titulo-datos">Datos fiscales</h2>
       <dl class="cert-campo">
-        <dt>NIF</dt><dd class="texto-nif">${escapar(donante.nif)}</dd>
+        <dt>NIF</dt>
+        <dd>
+          <div class="td-acciones">
+            <span class="texto-nif" id="valor-nif">${escapar(enmascararNif(donante.nif))}</span>
+            <button type="button" class="btn btn-secundario" id="alternar-nif" aria-pressed="false">Mostrar NIF</button>
+          </div>
+        </dd>
         <dt>Domicilio fiscal</dt><dd>${escapar(formatearDomicilio(donante.domicilio))}</dd>
         <dt>Fecha de alta</dt><dd>${escapar(formatearFecha(donante.fecha_alta))}</dd>
+        <dt>Información de protección de datos</dt><dd>${donante.consentimiento_rgpd.aceptado ? 'Leída' : 'No confirmada'}, política versión ${escapar(donante.consentimiento_rgpd.version_politica)}, el ${escapar(formatearFechaHora(donante.consentimiento_rgpd.fecha))}</dd>
       </dl>
+    </section>
+    <section class="tarjeta" aria-labelledby="titulo-derechos">
+      <h2 id="titulo-derechos">Derechos del donante</h2>
+      <div class="form-acciones">
+        <button type="button" class="btn btn-secundario" id="exportar-donante">Exportar datos del donante</button>
+        ${limitado ? '' : `<a class="btn btn-secundario" href="#/donantes/${escapar(donante.id)}/editar">Editar donante</a>
+        <button type="button" class="btn btn-peligro" id="eliminar-donante">Eliminar donante</button>`}
+      </div>
     </section>
     <section aria-labelledby="titulo-donaciones">
       <h2 id="titulo-donaciones">Donaciones</h2>
@@ -213,4 +379,33 @@ export function renderDetalleDonante({ params }) {
           </div>`}
     </section>
     <a class="btn btn-secundario" href="#/donantes">Volver al listado</a>`;
+
+  if (aviso) anunciar(aviso);
+
+  const botonNif = document.getElementById('alternar-nif');
+  botonNif.addEventListener('click', () => {
+    const visible = botonNif.getAttribute('aria-pressed') !== 'true';
+    botonNif.setAttribute('aria-pressed', String(visible));
+    document.getElementById('valor-nif').textContent = visible ? donante.nif : enmascararNif(donante.nif);
+    anunciar(visible ? 'NIF visible.' : 'NIF oculto.');
+  });
+
+  document.getElementById('exportar-donante').addEventListener('click', () => {
+    exportarDatos(donante, donaciones);
+    anunciar(`Datos exportados: se ha descargado el archivo donante-${donante.id}.json.`);
+  });
+
+  document.getElementById('eliminar-donante')?.addEventListener('click', () => {
+    confirmarSupresion(donante, donaciones.length, () => {
+      if (suprimirDonante(donante.id) === 'eliminado') {
+        navegar('/donantes', 'Donante eliminado correctamente.');
+        return;
+      }
+      renderDetalleDonante({
+        params,
+        aviso: 'Las donaciones se conservan por obligación legal (art. 17.3.b RGPD). El tratamiento de los datos del donante queda limitado.',
+      });
+      document.getElementById('app-root').focus();
+    });
+  });
 }

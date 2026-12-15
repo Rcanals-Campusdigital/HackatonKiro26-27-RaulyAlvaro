@@ -232,3 +232,96 @@
 | T7 · Vista Donaciones | `src/js/views/donaciones.js` | REQ-03-01 a REQ-03-06 |
 | T8 · Vista Certificado | `src/js/views/certificado.js` | REQ-04-01 a REQ-04-05 |
 | T9 · Verificación final | (correcciones en archivos existentes) | REQ-05-02 a REQ-05-07 (verificación) |
+
+---
+
+# Fase 2 · Protección de datos reforzada (REQ-06)
+
+> Regla: una tarea cada vez, con aprobación entre tareas. Al cerrar cada tarea se comprueba: sin código residual ni imports sin usar, datos de demo ficticios y checklist de accesibilidad y responsive (320 px, áreas táctiles de 44×44 px) de lo tocado.
+
+## TAREA 10 · Textos legales coherentes
+
+**Archivos:** `docs/politica-privacidad.md`, `src/js/views/donantes.js` (bloque de información básica y etiqueta de la casilla).
+
+1. Unificar la base jurídica (art. 6.1.b y 6.1.c RGPD; Ley 49/2002, normativa tributaria y contable). El consentimiento solo para comunicaciones opcionales; indicar que no se envía ninguna.
+2. Reescribir la casilla como confirmación de lectura de la información de protección de datos (desmarcada y obligatoria).
+3. Añadir a la política: retirada del consentimiento, DPD ficticio, procedencia de los datos, sin decisiones automatizadas, AEAT como destinataria (certificados y modelo 182).
+4. Concretar plazos de conservación con la normativa aplicable.
+5. Mantener el aviso "texto orientativo, no asesoramiento jurídico".
+
+**Verificación:** REQ-06-01 a 06-06. Ambos textos citan la misma base jurídica; la casilla sigue bloqueando el envío si no está marcada.
+
+## TAREA 11 · Aviso legal (art. 10 LSSI)
+
+**Archivos:** `docs/aviso-legal.md` (y `data/entidad.json` solo si hay que alinear el texto).
+
+1. Añadir los datos de inscripción registral desde `inscripcion_registro`.
+2. Comprobar que el texto y el JSON coinciden literalmente.
+
+**Verificación:** REQ-06-07.
+
+## TAREA 12 · Enlace a la política y módulo legal compartido
+
+**Archivos:** `src/js/components/legal.js` (nuevo), `src/js/components/footer.js`, `src/js/views/donantes.js`.
+
+1. Extraer `mostrarTextoLegal` y `TEXTOS_LEGALES` de `footer.js` a `legal.js`.
+2. `footer.js` importa de `legal.js`; se eliminan sus imports que queden sin uso (`openModal`, `markdownAHtml`).
+3. En el formulario de alta, "Política de Privacidad" pasa a ser `<a href="#" data-legal="politica-privacidad">` que llama a `mostrarTextoLegal`.
+
+**Verificación:** REQ-06-08, 06-09. Una sola definición de `mostrarTextoLegal`; el modal devuelve el foco al enlace al cerrarse.
+
+## TAREA 13 · Registro del consentimiento y migración
+
+**Archivos:** `src/js/constantes.js` (nuevo), `src/js/store.js`, `src/js/app.js` (si cambia el arranque), `src/js/components/legal.js`, `docs/politica-privacidad.md`, `data/donantes.json`, `src/js/views/donantes.js`.
+
+1. Crear `constantes.js` con `VERSION_POLITICA` y `VERSION_ESQUEMA`.
+2. `saveDonante` guarda `{ aceptado: true, fecha: new Date().toISOString(), version_politica: VERSION_POLITICA }`.
+3. La política usa el marcador `{{VERSION_POLITICA}}`, que `legal.js` sustituye al renderizar.
+4. Actualizar `data/donantes.json` con la nueva estructura.
+5. En `store.js`, clave `ong_version_esquema` y función de migración que `initStore` ejecuta antes de leer datos (idempotente, según REQ-06-13).
+6. Mostrar versión y fecha aceptadas en el detalle.
+
+**Verificación:** REQ-06-10 a 06-14. Probar con `localStorage` poblado con la estructura antigua: la app carga y conserva todos los registros.
+
+## TAREA 14 · Ejercicio de derechos en el detalle del donante
+
+**Archivos:** `src/js/store.js` (`updateDonante`, `suprimirDonante`), `src/js/views/donantes.js`, `src/js/router.js` (ruta `#/donantes/:id/editar`), `src/css/main.css` (solo lo necesario).
+
+1. Exportar: genera un `Blob` JSON y lo descarga con `donante-{id}.json`.
+2. Editar: reutilizar `validar()` del alta (extraer la parte común del formulario para no duplicarla).
+3. Eliminar: modal de confirmación accesible (reutilizar `modal.js`; ampliarlo solo si hace falta `role="alertdialog"`). Sin donaciones, se borra; con donaciones, se marca `tratamiento_limitado` y se explica el art. 17.3.b RGPD.
+4. Bloquear edición y nuevas donaciones para donantes con tratamiento limitado.
+5. Región `role="status"` para todos los mensajes.
+
+**Verificación:** REQ-06-15 a 06-20. Recorrido completo solo con teclado.
+
+## TAREA 15 · Minimización de exposición del NIF
+
+**Archivos:** `src/js/views/donantes.js`, `src/css/main.css` (si hace falta).
+
+1. NIF enmascarado por defecto en el detalle con `enmascararNif`.
+2. Botón alternable "Mostrar NIF" con etiqueta fija, `aria-pressed` y anuncio `role="status"`.
+3. Confirmar que el certificado sigue mostrando el NIF completo y que ningún otro punto lo expone (incluido el selector de donantes del formulario de donación).
+
+**Verificación:** REQ-06-21 a 06-23.
+
+## TAREA 16 · README
+
+**Archivo:** `Readme.md`.
+
+1. Mantener el briefing del reto.
+2. Añadir al principio: arranque en local, sección "Protección de datos" (datos, medidas, derechos, limitaciones, requisitos de producción) y checklist de accesibilidad y responsive.
+
+**Verificación:** REQ-06-24, 06-25.
+
+## Resumen de entregas · Fase 2
+
+| Tarea | Requisitos cubiertos |
+|---|---|
+| T10 · Textos legales coherentes | REQ-06-01 a 06-06 |
+| T11 · Aviso legal | REQ-06-07 |
+| T12 · Enlace y módulo legal | REQ-06-08, 06-09 |
+| T13 · Consentimiento y migración | REQ-06-10 a 06-14 |
+| T14 · Derechos en el detalle | REQ-06-15 a 06-20 |
+| T15 · NIF enmascarado | REQ-06-21 a 06-23 |
+| T16 · README | REQ-06-24, 06-25 |

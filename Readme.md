@@ -6,6 +6,97 @@
   <img src="images/apser-logo.png" alt="Logotipo de Apser" height="60">
 </p>
 
+# Gestión de Donaciones ONG (Ley 49/2002)
+
+Prototipo web para que una ONG registre donaciones en dinero y emita certificados fiscales (art. 24 de la Ley 49/2002). Está hecho con HTML, CSS y JavaScript sin dependencias. Los datos se guardan en `localStorage` y se precargan con datos ficticios.
+
+> **Solo válido para demo con datos ficticios.** No debe usarse con datos personales reales. Los textos legales son orientativos y no constituyen asesoramiento jurídico.
+
+## Cómo arrancar la aplicación en local
+
+La aplicación usa módulos ES y `fetch`, así que no funciona abriendo `index.html` con doble clic (`file://`). Hay que servirla por HTTP desde la **raíz del repositorio**, porque lee `data/` y `docs/`, que están fuera de `src/`.
+
+1. Instala [Node.js](https://nodejs.org/) (versión LTS).
+2. Abre una terminal en la raíz del repositorio y ejecuta:
+
+   ```
+   npx serve .
+   ```
+
+3. Abre en el navegador la dirección que indique la terminal, añadiendo `/src/` (por ejemplo, `http://localhost:3000/src/`).
+
+Sirve cualquier servidor de archivos estáticos (por ejemplo, la extensión Live Server de VS Code, abriendo `src/index.html`). Para volver a los datos de demo, borra los datos del sitio en el navegador (`localStorage`) y recarga.
+
+## Protección de datos
+
+Esta sección resume el tratamiento de datos de la aplicación. El texto completo está en `docs/politica-privacidad.md` y `docs/aviso-legal.md` (también accesibles desde el pie de página).
+
+### Qué datos se tratan
+
+- **Del donante:** nombre y apellidos o razón social, NIF, domicilio fiscal y fecha de alta.
+- **De cada donación:** fecha, importe y forma de pago.
+- **Registro de la información entregada:** fecha y hora en que la persona confirmó haber leído la información de protección de datos, y versión de la política vigente en ese momento.
+- Los datos los facilita la propia persona donante. No hay decisiones automatizadas ni elaboración de perfiles.
+
+### Medidas aplicadas
+
+- **Base jurídica coherente** en el formulario y en la política: ejecución de la relación de donación y obligación legal (art. 6.1.b y 6.1.c RGPD). La app no envía comunicaciones, así que no se pide consentimiento.
+- **Información básica** visible en el alta, con enlace a la política completa. La casilla de confirmación de lectura está desmarcada por defecto y es obligatoria.
+- **Registro del consentimiento** como `{ aceptado, fecha, version_politica }`. La versión se define en un único sitio (`src/js/constantes.js`).
+- **Versión del esquema de almacenamiento** con migración automática, para no perder datos guardados con estructuras anteriores.
+- **Minimización del NIF:** aparece enmascarado en listados, selectores y detalle. Se puede mostrar con el botón "Mostrar NIF". Solo se ve completo, sin pedirlo, en el certificado, donde es obligatorio (art. 24 Ley 49/2002).
+- **Datos de demo ficticios:** nombres, NIF, domicilios y correos inventados.
+- **Escape de HTML** en todo texto de usuario que se pinta en pantalla.
+
+### Derechos implementados en la aplicación
+
+Desde el detalle de cada donante:
+
+- **Acceso y portabilidad:** "Exportar datos del donante" descarga un JSON con sus datos personales y sus donaciones.
+- **Rectificación:** "Editar donante", con las mismas validaciones que el alta.
+- **Supresión:** "Eliminar donante", con confirmación en un modal accesible. Si el donante no tiene donaciones, se elimina. Si las tiene, no se elimina: se conservan por obligación legal (art. 17.3.b RGPD) y se limita el tratamiento. Un donante con el tratamiento limitado no se puede editar ni recibir nuevas donaciones.
+
+La oposición y la retirada del consentimiento para comunicaciones opcionales se gestionan por los canales de contacto de la política (ficticios). La app no envía comunicaciones.
+
+### Limitaciones de seguridad
+
+- **No hay autenticación ni control de acceso.** Cualquier persona con acceso al navegador ve y modifica todos los datos.
+- Los datos viven en el `localStorage` del navegador, sin cifrar. No hay servidor ni copia de seguridad.
+- El borrado y la exportación actúan solo sobre ese navegador.
+- Por eso la aplicación **solo es válida para demo con datos ficticios**.
+
+### Qué haría falta en producción
+
+- **Autenticación** de las personas usuarias y **control de acceso** por roles.
+- **Backend** con base de datos, registro de accesos y copias de seguridad.
+- **Cifrado en tránsito** (HTTPS/TLS) **y en reposo**.
+- Revisión jurídica de los textos por un profesional y por el Delegado de Protección de Datos, y un procedimiento para atender solicitudes de derechos.
+- Evaluación de si procede un registro de actividades del tratamiento y una evaluación de impacto.
+
+## Lista de comprobación de accesibilidad y diseño responsive
+
+Para revisar antes de entregar (WCAG 2.1 AA):
+
+**Accesibilidad**
+
+- [ ] `lang="es"` en `<html>` y un `<h1>` por vista, con jerarquía de encabezados lógica.
+- [ ] Contraste de texto de al menos 4,5:1.
+- [ ] Toda la app se maneja solo con teclado (Tab, Intro, Espacio, Escape) y el foco se ve en todos los elementos.
+- [ ] Cada `<input>`, `<select>` y `<textarea>` tiene su `<label for>`.
+- [ ] Las imágenes funcionales tienen `alt` y las decorativas `aria-hidden="true"`.
+- [ ] Los errores de formulario están asociados a su campo con `aria-describedby`.
+- [ ] Los mensajes de estado usan `role="status"` y los avisos de error `role="alert"`.
+- [ ] Los modales atrapan el foco, se cierran con Escape y devuelven el foco al elemento que los abrió.
+- [ ] El botón "Mostrar NIF" usa `aria-pressed` y anuncia el cambio.
+
+**Diseño responsive**
+
+- [ ] Funciona desde 320 px de ancho sin desplazamiento horizontal de la página (las tablas se desplazan dentro de su contenedor).
+- [ ] Botones y áreas táctiles de al menos 44×44 px.
+- [ ] Se comprueba a 320, 480, 768 y 1024 px.
+- [ ] El certificado se imprime limpio (sin navegación, botones ni pie de página) y con tipografía de al menos 11 pt.
+
+---
 # Hackathon Kiro AWS × Campus Digital FP
 
 *Briefing interno*

@@ -45,6 +45,16 @@ export function formatearFecha(fechaIso) {
 }
 
 /**
+ * Formatea una fecha ISO con hora como "14 de febrero de 2024, 10:30".
+ * @param {string} fechaHoraIso
+ * @returns {string}
+ */
+export function formatearFechaHora(fechaHoraIso) {
+  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeStyle: 'short' })
+    .format(new Date(fechaHoraIso));
+}
+
+/**
  * Devuelve la etiqueta legible de una forma de pago.
  * @param {string} clave
  * @returns {string}

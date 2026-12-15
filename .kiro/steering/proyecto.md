@@ -21,3 +21,12 @@
 - Pie de página global visible en todas las vistas con enlaces funcionales (modales o vistas) a **Aviso Legal** y **Política de Privacidad** (indicando que son textos orientativos).
 - En el formulario de alta de donantes, incluir información básica de protección de datos y una casilla de consentimiento **desmarcada por defecto** y obligatoria.
 - **Datos sintéticos:** Usar exclusivamente nombres, direcciones y NIF ficticios (ej. formato `00000000T` o ficticios marcados claramente como prueba). Prohibido usar datos personales reales o claves API.
+- **Base jurídica coherente:** los textos legales y el bloque de información del formulario citan la misma base: ejecución de la relación de donación y obligación legal (art. 6.1.b y 6.1.c RGPD). El consentimiento solo se menciona para comunicaciones opcionales. La casilla del alta confirma la lectura de la información.
+- **Versión de la política única:** `VERSION_POLITICA` se define solo en `src/js/constantes.js`. Ningún otro archivo repite el literal.
+- **Consentimiento registrado:** `consentimiento_rgpd` es un objeto `{ aceptado, fecha (ISO con hora), version_politica }`. Cualquier cambio de estructura en `localStorage` incrementa la versión de esquema y aporta migración.
+- **Derechos del interesado:** el detalle del donante permite exportar, rectificar y suprimir. Si hay donaciones, no se elimina: se conservan por obligación legal (art. 17.3.b RGPD) y se limita el tratamiento. Los mensajes de estado usan `role="status"` y los modales de confirmación son accesibles.
+- **Minimización del NIF:** el NIF aparece enmascarado salvo en el certificado (art. 24 Ley 49/2002) o por acción explícita del usuario con un botón con `aria-pressed`.
+- **Sin autenticación en el repositorio:** no se implementan login ni contraseñas. La limitación y los requisitos de producción se documentan en el README.
+- **Coherencia texto-datos:** los datos que se citan en los textos legales (p. ej. `inscripcion_registro`) deben coincidir literalmente con `data/entidad.json`.
+- **Textos legales:** todos conservan el aviso "texto orientativo, no asesoramiento jurídico".
+- **Sin duplicación:** `mostrarTextoLegal` vive en `src/js/components/legal.js` y se reutiliza.

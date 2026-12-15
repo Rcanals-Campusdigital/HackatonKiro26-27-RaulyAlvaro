@@ -12,6 +12,7 @@ En cumplimiento de la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad d
 - **NIF:** G00000001 *(ficticio)*
 - **Domicilio:** Calle Ficticia, 1, 28001 Madrid *(ficticio)*
 - **Correo electrónico de contacto:** info@fundacion-ejemplo-demo.es *(ficticio)*
+- **Datos de inscripción registral (art. 10 LSSI-CE):** Registro de Fundaciones del Ministerio de Sanidad, Servicios Sociales e Igualdad, núm. 0000 *(ficticio)*
 
 ---
 

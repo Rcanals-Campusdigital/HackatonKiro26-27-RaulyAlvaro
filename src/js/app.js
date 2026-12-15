@@ -7,7 +7,7 @@ import { registrarRuta, initRouter } from './router.js';
 import { renderNav } from './components/nav.js';
 import { renderFooter } from './components/footer.js';
 import { renderEntidad } from './views/entidad.js';
-import { renderListadoDonantes, renderFormularioDonante, renderDetalleDonante } from './views/donantes.js';
+import { renderListadoDonantes, renderFormularioDonante, renderDetalleDonante, renderEditarDonante } from './views/donantes.js';
 import { renderHistorialDonaciones, renderFormularioDonacion } from './views/donaciones.js';
 import { renderCertificado } from './views/certificado.js';
 
@@ -27,6 +27,7 @@ async function arrancar() {
   registrarRuta('/donantes', renderListadoDonantes);
   registrarRuta('/donantes/nuevo', renderFormularioDonante);
   registrarRuta('/donantes/:id', renderDetalleDonante);
+  registrarRuta('/donantes/:id/editar', renderEditarDonante);
   registrarRuta('/donaciones', renderHistorialDonaciones);
   registrarRuta('/donaciones/nueva', renderFormularioDonacion);
   registrarRuta('/certificado/:id', renderCertificado);
