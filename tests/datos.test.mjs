@@ -37,3 +37,14 @@ test('los textos legales conservan el aviso de texto orientativo', () => {
     assert.match(leer(ruta), /Texto orientativo/);
   }
 });
+test('la entidad de demo indica el destino de los donativos exigido por el art. 24.3.e de la Ley 49/2002', () => {
+  const { destino_donativos: destino } = JSON.parse(leer('data/entidad.json'));
+  assert.equal(typeof destino, 'string');
+  assert.ok(destino.trim().length > 0);
+});
+
+test('la política cita la orden que aprueba el modelo 182 y el art. 24.2 de la Ley 49/2002', () => {
+  const politica = leer('docs/politica-privacidad.md');
+  assert.ok(politica.includes('Orden EHA/3021/2007, de 11 de octubre'));
+  assert.ok(politica.includes('art. 24.2 de la Ley 49/2002'));
+});

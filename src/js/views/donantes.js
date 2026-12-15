@@ -5,7 +5,8 @@ import { getDonantes, getDonaciones, saveDonante, updateDonante, suprimirDonante
 import { navegar } from '../router.js';
 import { mostrarTextoLegal } from '../components/legal.js';
 import { openModal, closeModal } from '../components/modal.js';
-import { REGION_ESTADO, anunciar } from '../components/estado.js';
+import { REGION_ESTADO, REGION_AVISO, anunciar } from '../components/estado.js';
+import { describirConsentimiento, avisoVersionPolitica } from '../consentimiento.js';
 import {
   escapar, enmascararNif, formatearFecha, formatearFechaHora, formatearImporte,
   etiquetaFormaPago, formatearDomicilio,
@@ -13,6 +14,9 @@ import {
 
 const RE_NIF = /^(\d{8}[A-Z]|[XYZ]\d{7}[A-Z]|[ABCDEFGHJNPQRSUVW]\d{7}[A-Z0-9])$/;
 const RE_CP  = /^\d{5}$/;
+
+/** NIF real del donante en edición. Solo vive aquí mientras el campo del formulario está enmascarado. */
+let nifEnEdicion = '';
 
 const CAMPOS = [
   { id: 'nombre',    etiqueta: 'Nombre y apellidos o razón social', obligatorio: 'el nombre y apellidos o la razón social' },
@@ -64,36 +68,35 @@ function datosDonante(valores) {
  * Genera el HTML de un campo de texto con su etiqueta y su mensaje de error.
  * @param {{id: string, etiqueta: string}} campo
  * @param {Object} valores - Valores iniciales por id de campo.
+ * @param {{soloLectura?: boolean}} [opciones]
  * @returns {string}
  */
-function campoTexto({ id, etiqueta }, valores) {
+function campoTexto({ id, etiqueta }, valores, { soloLectura = false } = {}) {
   return `
     <div class="form-grupo">
       <label for="${id}">${etiqueta}<span class="obligatorio" aria-hidden="true">*</span></label>
-      <input type="text" id="${id}" name="${id}" value="${escapar(valores[id] ?? '')}" required aria-describedby="error-${id}" autocomplete="off">
+      <input type="text" id="${id}" name="${id}" value="${escapar(valores[id] ?? '')}"${soloLectura ? ' readonly' : ''} required aria-describedby="error-${id}" autocomplete="off">
       <p class="form-error" id="error-${id}"></p>
     </div>`;
 }
 
 /**
- * Genera el bloque que muestra el NIF enmascarado con un botón para modificarlo.
+ * Genera el campo NIF de solo lectura con el valor enmascarado y el botón para mostrarlo.
+ * El NIF real no se escribe en el HTML.
  * @param {string} nif
  * @returns {string}
  */
-function bloqueNifOculto(nif) {
+function campoNifOculto(nif) {
   return `
-    <div class="form-grupo" id="grupo-nif">
-      <span id="etiqueta-nif">NIF</span>
-      <div class="td-acciones">
-        <span class="texto-nif">${escapar(enmascararNif(nif))}</span>
-        <button type="button" class="btn btn-secundario" id="modificar-nif">Modificar NIF</button>
-      </div>
+    ${campoTexto(CAMPOS[1], { nif: enmascararNif(nif) }, { soloLectura: true })}
+    <div class="form-grupo">
+      <button type="button" class="btn btn-secundario" id="alternar-nif" aria-pressed="false">Mostrar NIF</button>
     </div>`;
 }
 
 /**
  * Genera el HTML de los campos personales del donante (comunes al alta y la edición).
- * Con nifOculto, el NIF solo se muestra y se edita tras pulsar "Modificar NIF".
+ * Con nifOculto, el NIF aparece enmascarado y de solo lectura hasta pulsar "Mostrar NIF".
  * @param {Object} [valores] - Valores iniciales por id de campo.
  * @param {{nifOculto?: boolean}} [opciones]
  * @returns {string}
@@ -103,7 +106,7 @@ function camposDonante(valores = {}, { nifOculto = false } = {}) {
   return `
       <p>Los campos marcados con <span aria-hidden="true">*</span><span class="visually-hidden">asterisco</span> son obligatorios.</p>
       ${campoTexto(nombre, valores)}
-      ${nifOculto ? bloqueNifOculto(valores.nif) : campoTexto(nif, valores)}
+      ${nifOculto ? campoNifOculto(valores.nif) : campoTexto(nif, valores)}
       ${campoTexto(calle, valores)}
       <div class="form-fila">
         ${campoTexto(cp, valores)}
@@ -115,15 +118,18 @@ function camposDonante(valores = {}, { nifOculto = false } = {}) {
 /**
  * Conecta el envío del formulario con la validación compartida entre alta y edición.
  * @param {HTMLFormElement} formulario
- * Si el campo NIF no está en el formulario (edición sin pulsar "Modificar NIF"), se conserva nifOriginal.
- * @param {{conConfirmacionLectura: boolean, nifOriginal?: string, alValidar: function(Object): void}} opciones
+ * @param {Object} opciones
+ * @param {boolean} opciones.conConfirmacionLectura
+ * @param {function(): (string|null)} [opciones.obtenerNif] - Devuelve el NIF real si el campo está enmascarado, o null si se usa el valor del campo.
+ * @param {function(Object): void} [opciones.alFallar] - Se ejecuta con los errores antes de llevar el foco al primero.
+ * @param {function(Object): void} opciones.alValidar
  */
-function gestionarEnvio(formulario, { conConfirmacionLectura, nifOriginal, alValidar }) {
+function gestionarEnvio(formulario, { conConfirmacionLectura, obtenerNif, alFallar, alValidar }) {
   formulario.addEventListener('submit', e => {
     e.preventDefault();
     const ids = CAMPOS.map(c => c.id).filter(id => formulario.elements[id]);
     const valores = Object.fromEntries(ids.map(id => [id, formulario.elements[id].value.trim()]));
-    valores.nif = (valores.nif ?? nifOriginal).toUpperCase();
+    valores.nif = (obtenerNif?.() ?? valores.nif).toUpperCase();
     const errores = validar(valores);
     if (conConfirmacionLectura) {
       ids.push('consentimiento');
@@ -140,6 +146,7 @@ function gestionarEnvio(formulario, { conConfirmacionLectura, nifOriginal, alVal
     }
     const primerError = ids.find(id => errores[id]);
     if (primerError) {
+      alFallar?.(errores);
       formulario.elements[primerError].focus();
       return;
     }
@@ -254,8 +261,10 @@ export function renderEditarDonante({ params }) {
       <a class="btn btn-secundario" href="#/donantes/${escapar(donante.id)}">Volver al detalle</a>`;
     return;
   }
+  nifEnEdicion = donante.nif;
   document.getElementById('app-root').innerHTML = `
     <h1>Editar donante</h1>
+    ${REGION_ESTADO}
     <form id="form-donante" class="tarjeta" novalidate>
       ${camposDonante({ nombre: donante.nombre, nif: donante.nif, ...donante.domicilio }, { nifOculto: true })}
       <div class="form-acciones">
@@ -265,13 +274,34 @@ export function renderEditarDonante({ params }) {
     </form>`;
 
   const formulario = document.getElementById('form-donante');
-  document.getElementById('modificar-nif').addEventListener('click', () => {
-    document.getElementById('grupo-nif').outerHTML = campoTexto(CAMPOS[1], { nif: donante.nif });
-    formulario.elements.nif.focus();
-  });
+  const campoNif = formulario.elements.nif;
+  const botonNif = document.getElementById('alternar-nif');
+  const nifVisible = () => botonNif.getAttribute('aria-pressed') === 'true';
+
+  /**
+   * Muestra el NIF completo y editable, o lo vuelve a enmascarar conservando lo escrito.
+   * @param {boolean} visible
+   */
+  function fijarVisibilidadNif(visible) {
+    if (visible === nifVisible()) return;
+    if (visible) {
+      campoNif.value = nifEnEdicion;
+    } else {
+      nifEnEdicion = campoNif.value.trim().toUpperCase();
+      campoNif.value = enmascararNif(nifEnEdicion);
+    }
+    campoNif.readOnly = !visible;
+    botonNif.setAttribute('aria-pressed', String(visible));
+    anunciar(visible ? 'NIF visible.' : 'NIF oculto.');
+  }
+
+  botonNif.addEventListener('click', () => fijarVisibilidadNif(!nifVisible()));
   gestionarEnvio(formulario, {
     conConfirmacionLectura: false,
-    nifOriginal: donante.nif,
+    obtenerNif: () => (nifVisible() ? null : nifEnEdicion),
+    alFallar: errores => {
+      if (errores.nif) fijarVisibilidadNif(true);
+    },
     alValidar: valores => {
       updateDonante(donante.id, datosDonante(valores));
       navegar(`/donantes/${donante.id}`, 'Datos del donante actualizados correctamente.');
@@ -353,6 +383,7 @@ export function renderDetalleDonante({ params, aviso = null }) {
       ${limitado ? '' : `<a class="btn btn-primario" href="#/donaciones/nueva?donante=${escapar(donante.id)}">Nueva donación para este donante</a>`}
     </div>
     ${REGION_ESTADO}
+    ${REGION_AVISO}
     ${limitado ? `<p class="bloque-destacado">El tratamiento de los datos de este donante está limitado desde el ${escapar(formatearFechaHora(donante.tratamiento_limitado.fecha))}. Sus donaciones y certificados se conservan durante el plazo legal (art. 17.3.b RGPD).</p>` : ''}
     <section class="tarjeta" aria-labelledby="titulo-datos">
       <h2 id="titulo-datos">Datos fiscales</h2>
@@ -366,7 +397,7 @@ export function renderDetalleDonante({ params, aviso = null }) {
         </dd>
         <dt>Domicilio fiscal</dt><dd>${escapar(formatearDomicilio(donante.domicilio))}</dd>
         <dt>Fecha de alta</dt><dd>${escapar(formatearFecha(donante.fecha_alta))}</dd>
-        <dt>Información de protección de datos</dt><dd>${donante.consentimiento_rgpd.aceptado ? 'Leída' : 'No confirmada'}, política versión ${escapar(donante.consentimiento_rgpd.version_politica)}, el ${escapar(formatearFechaHora(donante.consentimiento_rgpd.fecha))}</dd>
+        <dt>Información de protección de datos</dt><dd>${escapar(describirConsentimiento(donante.consentimiento_rgpd))}</dd>
       </dl>
     </section>
     <section class="tarjeta" aria-labelledby="titulo-derechos">
@@ -392,6 +423,8 @@ export function renderDetalleDonante({ params, aviso = null }) {
     <a class="btn btn-secundario" href="#/donantes">Volver al listado</a>`;
 
   if (aviso) anunciar(aviso);
+  const avisoVersion = avisoVersionPolitica(donante.consentimiento_rgpd);
+  if (avisoVersion) anunciar(avisoVersion, { id: 'aviso-vista', clase: 'bloque-destacado' });
 
   const botonNif = document.getElementById('alternar-nif');
   botonNif.addEventListener('click', () => {

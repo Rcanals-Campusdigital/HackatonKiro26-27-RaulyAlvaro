@@ -4,6 +4,7 @@
  */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const memoria = new Map();
 globalThis.localStorage = {
@@ -12,7 +13,12 @@ globalThis.localStorage = {
   removeItem: clave => memoria.delete(clave),
 };
 
-const { initStore, getDonantes, getDonaciones, saveDonante, saveDonacion, updateDonante, suprimirDonante } =
+let descargas = 0;
+globalThis.fetch = async ruta => {
+  descargas += 1;
+  return { json: async () => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8')) };
+};
+const { initStore, getEntidad, getDonantes, getDonaciones, saveDonante, saveDonacion, updateDonante, suprimirDonante } =
   await import('../src/js/store.js');
 const { VERSION_POLITICA, VERSION_ESQUEMA } = await import('../src/js/constantes.js');
 
@@ -28,7 +34,10 @@ function cargar({ donantes = [], donaciones = [], version = null }) {
   if (version !== null) memoria.set('ong_version_esquema', String(version));
 }
 
-beforeEach(() => cargar({}));
+beforeEach(() => {
+  descargas = 0;
+  cargar({});
+});
 
 test('la migración convierte el consentimiento booleano en un objeto y conserva los datos', async () => {
   const antiguo = { id: 'D001', ...DATOS, fecha_alta: '2024-01-15', consentimiento_rgpd: true };
@@ -123,4 +132,28 @@ test('saveDonacion rechaza donantes inexistentes o con el tratamiento limitado',
   suprimirDonante(donante.id);
   assert.equal(saveDonacion({ donante_id: donante.id, fecha: '2024-03-11', importe: '10', forma_pago: 'tarjeta' }), null);
   assert.equal(getDonaciones().length, 1);
+});
+test('saveDonacion no escribe nada en el almacén cuando devuelve null', () => {
+  const donante = saveDonante(DATOS);
+  saveDonacion({ donante_id: donante.id, fecha: '2024-03-10', importe: '10', forma_pago: 'tarjeta' });
+  suprimirDonante(donante.id);
+  const antes = memoria.get('ong_donaciones');
+  assert.equal(saveDonacion({ donante_id: donante.id, fecha: '2024-03-11', importe: '10', forma_pago: 'tarjeta' }), null);
+  assert.equal(saveDonacion({ donante_id: 'D999', fecha: '2024-03-11', importe: '10', forma_pago: 'tarjeta' }), null);
+  assert.equal(memoria.get('ong_donaciones'), antes);
+});
+test('la migración 2→3 recarga la entidad con el destino de los donativos y no toca donantes ni donaciones', async () => {
+  const donante = { id: 'D001', ...DATOS, fecha_alta: '2024-01-15', consentimiento_rgpd: { aceptado: true, fecha: '2024-01-15T10:30:00.000Z', version_politica: '1.0' } };
+  const donacion = { id: 'DON001', donante_id: 'D001', fecha: '2024-03-10', importe: 10, forma_pago: 'tarjeta' };
+  cargar({ donantes: [donante], donaciones: [donacion], version: 2 });
+  memoria.set('ong_entidad', JSON.stringify({ denominacion: 'Entidad antigua' }));
+  await initStore();
+  assert.ok(getEntidad().destino_donativos.length > 0);
+  assert.notEqual(getEntidad().denominacion, 'Entidad antigua');
+  assert.deepEqual(getDonantes(), [donante]);
+  assert.deepEqual(getDonaciones(), [donacion]);
+  assert.equal(memoria.get('ong_version_esquema'), String(VERSION_ESQUEMA));
+  assert.equal(descargas, 1);
+  await initStore();
+  assert.equal(descargas, 1);
 });

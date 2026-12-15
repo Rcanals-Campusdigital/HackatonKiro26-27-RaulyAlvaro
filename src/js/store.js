@@ -3,7 +3,9 @@
  * Gestión de Donaciones ONG · Ley 49/2002
  */
 
-import { VERSION_POLITICA, VERSION_ESQUEMA } from './constantes.js';
+import { VERSION_POLITICA, VERSION_POLITICA_MIGRADA, VERSION_ESQUEMA } from './constantes.js';
+
+const RUTA_ENTIDAD = '../data/entidad.json';
 
 const STORAGE_KEYS = {
   ENTIDAD:    'ong_entidad',
@@ -13,21 +15,36 @@ const STORAGE_KEYS = {
 };
 
 /**
+ * Descarga y analiza un fichero JSON de datos.
+ * @param {string} ruta
+ * @returns {Promise<any>}
+ */
+function cargarJson(ruta) {
+  return fetch(ruta).then(r => r.json());
+}
+
+/**
  * Migra los datos guardados al esquema vigente. Es idempotente.
  * Esquema 1 → 2: `consentimiento_rgpd` pasa de booleano a objeto con fecha y versión.
+ * Esquema 2 → 3: `ong_entidad` se recarga desde `data/entidad.json` (gana `destino_donativos`).
+ * @returns {Promise<void>}
  */
-function migrarEsquema() {
+async function migrarEsquema() {
   const guardada = parseInt(localStorage.getItem(STORAGE_KEYS.VERSION_ESQUEMA), 10) || 1;
   if (guardada >= VERSION_ESQUEMA) return;
-  const donantes = getDonantes().map(d => typeof d.consentimiento_rgpd === 'object' && d.consentimiento_rgpd !== null ? d : {
-    ...d,
-    consentimiento_rgpd: {
-      aceptado: d.consentimiento_rgpd === true,
-      fecha: `${d.fecha_alta}T00:00:00.000Z`,
-      version_politica: 'anterior-a-1.0',
-    },
-  });
-  localStorage.setItem(STORAGE_KEYS.DONANTES, JSON.stringify(donantes));
+  const entidad = guardada < 3 ? await cargarJson(RUTA_ENTIDAD) : null;
+  if (guardada < 2) {
+    const donantes = getDonantes().map(d => typeof d.consentimiento_rgpd === 'object' && d.consentimiento_rgpd !== null ? d : {
+      ...d,
+      consentimiento_rgpd: {
+        aceptado: d.consentimiento_rgpd === true,
+        fecha: `${d.fecha_alta}T00:00:00.000Z`,
+        version_politica: VERSION_POLITICA_MIGRADA,
+      },
+    });
+    localStorage.setItem(STORAGE_KEYS.DONANTES, JSON.stringify(donantes));
+  }
+  if (entidad) localStorage.setItem(STORAGE_KEYS.ENTIDAD, JSON.stringify(entidad));
   localStorage.setItem(STORAGE_KEYS.VERSION_ESQUEMA, String(VERSION_ESQUEMA));
 }
 
@@ -43,14 +60,14 @@ export async function initStore() {
     !localStorage.getItem(STORAGE_KEYS.DONACIONES);
 
   if (!necesitaCarga) {
-    migrarEsquema();
+    await migrarEsquema();
     return;
   }
 
   const [entidad, donantes, donaciones] = await Promise.all([
-    fetch('../data/entidad.json').then(r => r.json()),
-    fetch('../data/donantes.json').then(r => r.json()),
-    fetch('../data/donaciones.json').then(r => r.json()),
+    cargarJson(RUTA_ENTIDAD),
+    cargarJson('../data/donantes.json'),
+    cargarJson('../data/donaciones.json'),
   ]);
 
   localStorage.setItem(STORAGE_KEYS.ENTIDAD,    JSON.stringify(entidad));

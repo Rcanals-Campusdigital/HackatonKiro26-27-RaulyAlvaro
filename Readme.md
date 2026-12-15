@@ -44,7 +44,7 @@ Esta sección resume el tratamiento de datos de la aplicación. El texto complet
 - **Información básica** visible en el alta, con enlace a la política completa. La casilla de confirmación de lectura está desmarcada por defecto y es obligatoria.
 - **Registro del consentimiento** como `{ aceptado, fecha, version_politica }`. La versión se define en un único sitio (`src/js/constantes.js`).
 - **Versión del esquema de almacenamiento** con migración automática, para no perder datos guardados con estructuras anteriores.
-- **Minimización del NIF:** aparece enmascarado en listados, selectores y detalle. Se puede mostrar con el botón "Mostrar NIF". En el formulario de edición solo se ve y se modifica tras pulsar "Modificar NIF". Solo se ve completo, sin pedirlo, en el certificado, donde es obligatorio (art. 24 Ley 49/2002).
+- **Minimización del NIF:** aparece enmascarado en listados, selectores y detalle. Se puede mostrar con el botón "Mostrar NIF". En el formulario de edición aparece enmascarado y de solo lectura, y el valor real no está en el DOM hasta pulsar "Mostrar NIF". Solo se ve completo, sin pedirlo, en el certificado, donde es obligatorio (art. 24 Ley 49/2002).
 - **Datos de demo ficticios:** nombres, NIF, domicilios y correos inventados.
 - **Escape de HTML** en todo texto de usuario que se pinta en pantalla.
 - **Integridad en el almacén:** no se registran donaciones de un donante inexistente o con el tratamiento limitado.
@@ -54,7 +54,7 @@ Esta sección resume el tratamiento de datos de la aplicación. El texto complet
 Desde el detalle de cada donante:
 
 - **Acceso y portabilidad:** "Exportar datos del donante" descarga un JSON con sus datos personales y sus donaciones.
-- **Rectificación:** "Editar donante", con las mismas validaciones que el alta. Si no se pulsa "Modificar NIF", el NIF se conserva sin cambios.
+- **Rectificación:** "Editar donante", con las mismas validaciones que el alta. Si no se toca el NIF, se conserva sin cambios; si se modifica, se valida con el mismo formato que el alta.
 - **Supresión:** "Eliminar donante", con confirmación en un modal accesible. Si el donante no tiene donaciones, se elimina. Si las tiene, no se elimina: se conservan por obligación legal (art. 17.3.b RGPD) y se limita el tratamiento. Un donante con el tratamiento limitado no se puede editar ni recibir nuevas donaciones.
 
 La oposición y la retirada del consentimiento para comunicaciones opcionales se gestionan por los canales de contacto de la política (ficticios). La app no envía comunicaciones.
@@ -79,7 +79,7 @@ La oposición y la retirada del consentimiento para comunicaciones opcionales se
 Las pruebas no necesitan dependencias. Requieren Node.js 22 o superior. Desde la raíz del repositorio:
 
 ```
-node --test tests/
+node --test "tests/*.test.mjs"
 ```
 
 Cubren la capa de datos (migración de esquema, alta, rectificación, supresión con y sin donaciones, bloqueo de donaciones a donantes con tratamiento limitado) y la coherencia entre los datos de demo y los textos legales (por ejemplo, que la inscripción registral del aviso legal coincida con `data/entidad.json`).
@@ -106,6 +106,58 @@ Estado a la fecha de la última revisión (WCAG 2.1 AA). Las casillas marcadas s
 - [x] Botones y áreas táctiles de al menos 44×44 px.
 - [x] Se comprueba a 320, 480, 768 y 1024 px.
 - [ ] El certificado se imprime limpio (sin navegación, botones ni pie de página) y con tipografía de al menos 11 pt. *Verificado emulando el medio de impresión; falta probar con Ctrl+P y "Guardar como PDF".*
+## Guía de prueba manual
+
+Las herramientas automáticas (axe-core, Playwright, `node --test`) no sustituyen a estas comprobaciones: no hay lector de pantalla ni diálogo de impresión real. Las casillas están **sin marcar** hasta que una persona ejecute cada paso. Si un resultado no coincide con lo esperado, anótalo con la vista, el paso y el navegador.
+
+**Preparación:** arranca la aplicación (ver arriba) y borra los datos del sitio en el navegador para partir de los datos de demo. Algunos pasos modifican datos de demo (por ejemplo, limitar un donante). Repite el borrado cuando quieras volver al estado inicial.
+
+### 1. Lector de pantalla (NVDA)
+
+Usa NVDA con Edge, Chrome o Firefox. La redacción exacta de los anuncios depende de la versión de NVDA y del navegador; lo importante es el contenido.
+
+- [ ] **Botón "Mostrar NIF".** Abre `#/donantes/D001` y avanza con Tab hasta el botón.
+  - Esperado: lee "Mostrar NIF", que es un botón de alternar, no pulsado. Antes de pulsarlo no lee el NIF completo.
+  - Pulsa Espacio. Esperado: dice "NIF visible." y el botón figura como pulsado.
+  - Pulsa Espacio otra vez. Esperado: dice "NIF oculto." y el botón vuelve a no pulsado. La etiqueta no cambia.
+- [ ] **Mensajes de estado tras guardar.** Esperado en cada caso: NVDA lee el mensaje al llegar a la vista, sin mover el foco.
+  - Alta: en `#/donantes/nuevo` rellena el formulario (datos ficticios), marca la casilla de lectura y guarda. Mensaje: "Donante guardado correctamente.".
+  - Rectificar: en `#/donantes/D001/editar` cambia el nombre y guarda. Mensaje: "Datos del donante actualizados correctamente.".
+  - Donación: en `#/donaciones/nueva` registra una donación. Mensaje: "Donación registrada correctamente.".
+  - Eliminar: elimina el donante que creaste en el alta (no tiene donaciones). Mensaje: "Donante eliminado correctamente.".
+- [ ] **Modal de eliminación.** En `#/donantes/D001` (tiene donaciones) activa "Eliminar donante".
+  - Esperado: NVDA anuncia un cuadro de diálogo de alerta titulado "Eliminar donante" y lee la explicación (las donaciones se conservan por obligación legal y se limitará el tratamiento).
+  - El foco está en "Cancelar". Con Tab y Mayús+Tab el foco no sale del modal. Escape lo cierra y el foco vuelve al botón "Eliminar donante".
+- [ ] **Foco al primer error.** En `#/donantes/nuevo` pulsa "Guardar donante" con el formulario vacío.
+  - Esperado: el foco va al primer campo con error ("Nombre y apellidos o razón social"). NVDA lee su etiqueta, que el valor no es válido y el mensaje ("Indica el nombre y apellidos o la razón social.").
+  - Rellena todo menos la casilla de lectura y guarda. Esperado: el foco va a la casilla y se lee su mensaje de error.
+
+### 2. Impresión
+
+- [ ] **Vista previa (Ctrl+P).** Abre `#/certificado/DON001` y pulsa Ctrl+P.
+  - Esperado: solo se ve el certificado. No aparecen la cabecera con el menú, el pie de página ni los botones "Imprimir" y "Volver".
+  - La letra es legible (al menos 11 pt) y el certificado cabe en una página A4.
+  - Se ven la mención del artículo 16 de la Ley 49/2002, la sección "Destino del donativo" y la frase de irrevocabilidad.
+- [ ] **Guardar como PDF.** En el diálogo de impresión elige "Guardar como PDF" y abre el archivo.
+  - Esperado: el PDF reproduce lo anterior, el texto se puede seleccionar y no hay elementos de la aplicación.
+
+### 3. Recorrido completo solo con teclado
+
+No uses el ratón. Recorre `#/` (entidad), `#/donantes`, `#/donantes/nuevo`, `#/donantes/D001`, `#/donantes/D001/editar`, `#/donaciones`, `#/donaciones/nueva`, `#/certificado/DON001` y los dos textos legales del pie de página.
+
+- [ ] **Alcance y orden.** Esperado: todos los enlaces, botones, campos y casillas se alcanzan con Tab en un orden lógico, y Mayús+Tab recorre el mismo orden a la inversa.
+- [ ] **Foco visible.** Esperado: el elemento con foco siempre muestra un contorno naranja bien visible, también dentro de los modales.
+- [ ] **Activación.** Esperado: los enlaces se activan con Intro y los botones con Intro o Espacio. Los selectores y las fechas se manejan con las flechas.
+- [ ] **Modales.** Esperado: Escape cierra el modal, el foco queda atrapado dentro mientras está abierto y vuelve al elemento que lo abrió.
+- [ ] **Sin trampas.** Esperado: en ninguna vista, salvo en los modales, el foco queda bloqueado.
+
+### 4. Vista a 320 px de las tablas con botones `.btn-sm`
+
+Abre las herramientas del navegador (F12), activa la vista de dispositivo (Ctrl+Mayús+M) y fija el ancho en 320 px. Revisa `#/donantes`, `#/donantes/D001` y `#/donaciones`.
+
+- [ ] **Sin desplazamiento de página.** Esperado: la página no se desplaza en horizontal. La tabla se desplaza dentro de su propio recuadro.
+- [ ] **Tamaño táctil.** Esperado: los botones "Ver detalle", "Nueva donación" y "Ver certificado" (`.btn-sm`) miden al menos 44 px de alto. Compruébalo en el inspector, en "Calculado" o "Computed".
+- [ ] **Pulsación cómoda.** Esperado: se puede pulsar cada botón sin tocar el contiguo y ningún texto queda cortado.
 ---
 # Hackathon Kiro AWS × Campus Digital FP
 

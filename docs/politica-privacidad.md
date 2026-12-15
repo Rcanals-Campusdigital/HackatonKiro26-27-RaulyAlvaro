@@ -42,7 +42,7 @@ Los datos los facilita la propia persona donante al darse de alta. No se obtiene
 
 ## 5. Destinatarios de los datos
 
-- **Agencia Estatal de Administración Tributaria (AEAT):** los datos identificativos de la persona donante y de la donación se comunican por obligación legal, a través de los certificados de donación y de la declaración informativa (modelo 182).
+- **Agencia Estatal de Administración Tributaria (AEAT):** los datos identificativos de la persona donante y de la donación se comunican por obligación legal, a través de los certificados de donación y de la declaración informativa de donativos (modelo 182). Esta declaración se presenta cada año en enero (art. 24.2 de la Ley 49/2002 y art. 6.2 del Real Decreto 1270/2003). El modelo 182 fue aprobado por la Orden EHA/3021/2007, de 11 de octubre, que se ha modificado después en varias ocasiones.
 - No se ceden datos a otros terceros salvo obligación legal.
 - No se realizan transferencias internacionales de datos.
 

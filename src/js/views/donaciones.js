@@ -99,7 +99,7 @@ export function renderFormularioDonacion({ query }) {
       <p>Los campos marcados con <span aria-hidden="true">*</span><span class="visually-hidden">asterisco</span> son obligatorios.</p>
       <div class="form-grupo">
         <label for="donante_id">Donante<span class="obligatorio" aria-hidden="true">*</span></label>
-        <select id="donante_id" name="donante_id" required aria-describedby="error-donante_id">
+        <select id="donante_id" name="donante_id" required aria-describedby="error-donante_id error-guardado">
           <option value="">Selecciona un donante</option>
           ${opcionesDonante}
         </select>
@@ -123,6 +123,7 @@ export function renderFormularioDonacion({ query }) {
         </select>
         <p class="form-error" id="error-forma_pago"></p>
       </div>
+      <p class="form-error" id="error-guardado" role="alert"></p>
       <div class="form-acciones">
         <button type="submit" class="btn btn-primario">Guardar donación</button>
         <a class="btn btn-secundario" href="#/donaciones">Cancelar</a>
@@ -135,6 +136,10 @@ export function renderFormularioDonacion({ query }) {
     const valores = Object.fromEntries(
       CAMPOS.map(id => [id, formulario.elements[id].value.trim()])
     );
+
+    const errorGuardado = document.getElementById('error-guardado');
+    errorGuardado.textContent = '';
+    errorGuardado.classList.remove('visible');
 
     const errores = validar(valores);
     for (const id of CAMPOS) {
@@ -151,9 +156,8 @@ export function renderFormularioDonacion({ query }) {
     }
 
     if (!saveDonacion(valores)) {
-      const aviso = document.getElementById('error-donante_id');
-      aviso.textContent = 'Este donante no admite nuevas donaciones.';
-      aviso.classList.add('visible');
+      errorGuardado.textContent = 'No se ha podido registrar la donación: el donante no existe o tiene el tratamiento de sus datos limitado.';
+      errorGuardado.classList.add('visible');
       formulario.elements.donante_id.setAttribute('aria-invalid', 'true');
       formulario.elements.donante_id.focus();
       return;

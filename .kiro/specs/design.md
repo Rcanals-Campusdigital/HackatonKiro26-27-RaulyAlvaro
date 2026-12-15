@@ -1,7 +1,7 @@
-# Diseño de Arquitectura — Núcleo Obligatorio
+# Diseño de Arquitectura
 ## Gestión de Donaciones ONG (Ley 49/2002)
 
-> Versión 1.2 · Fases 1 a 3 (núcleo, protección de datos reforzada y correcciones)
+> Versión 1.3 · Fases 1 a 4 (núcleo, protección de datos reforzada, correcciones y certificado conforme al art. 24.3)
 
 ---
 
@@ -13,9 +13,9 @@ Aplicación web **100 % front-end**, sin servidor ni base de datos externa. Toda
 HackatonKiro26-27-RaulyAlvaro/
 ├── .kiro/
 │   ├── steering/
-│   │   └── proyecto.md          ← Reglas del proyecto (existente)
+│   │   └── proyecto.md          ← Reglas del proyecto
 │   └── specs/
-│       ├── requirements.md      ← Requisitos (este sprint)
+│       ├── requirements.md      ← Requisitos
 │       ├── design.md            ← Este archivo
 │       └── tasks.md             ← Plan de tareas
 ├── data/
@@ -25,26 +25,29 @@ HackatonKiro26-27-RaulyAlvaro/
 ├── docs/
 │   ├── aviso-legal.md           ← Texto orientativo del aviso legal
 │   └── politica-privacidad.md   ← Texto orientativo de la política de privacidad
+├── tests/                       ← Pruebas con node --test (ver sección 8.1)
 └── src/
     ├── index.html               ← Shell de la SPA (punto de entrada único)
     ├── css/
-    │   ├── main.css             ← Variables, reset, layout global, responsive
-    │   └── print.css            ← Estilos @media print para el certificado
+    │   └── main.css             ← Variables, reset, layout, responsive y @media print
     └── js/
-        ├── app.js               ← Arranque: carga datos, inicializa router
+        ├── app.js               ← Arranque: initStore, componentes globales y rutas
         ├── router.js            ← Enrutador hash (#/ruta) sin servidor
-        ├── store.js             ← Capa de datos: leer/escribir localStorage
+        ├── store.js             ← Capa de datos: localStorage, precarga y migración
+        ├── constantes.js        ← VERSION_POLITICA y VERSION_ESQUEMA (única fuente)
         ├── format.js            ← Formato de importes, fechas y NIF y escape HTML compartidos
         ├── markdown.js          ← Conversor mínimo de Markdown para los textos legales
         ├── views/
         │   ├── entidad.js       ← Vista: Ficha de la entidad
-        │   ├── donantes.js      ← Vista: Listado + formulario de alta
+        │   ├── donantes.js      ← Vista: listado, alta, edición y detalle de donantes
         │   ├── donaciones.js    ← Vista: Historial + formulario de nueva donación
         │   └── certificado.js   ← Vista: Certificado individual imprimible
         └── components/
             ├── nav.js           ← Barra de navegación principal
             ├── footer.js        ← Pie de página con enlaces legales
-            └── modal.js         ← Modal reutilizable (avisos legales, confirmaciones)
+            ├── legal.js         ← Carga y muestra los textos legales en el modal
+            ├── modal.js         ← Modal reutilizable (textos legales, confirmaciones)
+            └── estado.js        ← Región role="status" y anunciar()
 ```
 
 ---
@@ -61,6 +64,7 @@ El enrutador escucha el evento `hashchange` y renderiza la vista correspondiente
 | `#/donantes` | `donantes.js` | Listado de donantes |
 | `#/donantes/nuevo` | `donantes.js` | Formulario de alta de donante |
 | `#/donantes/:id` | `donantes.js` | Detalle de donante + sus donaciones |
+| `#/donantes/:id/editar` | `donantes.js` | Rectificación de los datos del donante |
 | `#/donaciones` | `donaciones.js` | Historial de donaciones |
 | `#/donaciones/nueva` | `donaciones.js` | Formulario de nueva donación |
 | `#/certificado/:id` | `certificado.js` | Certificado individual imprimible |
@@ -73,14 +77,14 @@ El enrutador escucha el evento `hashchange` y renderiza la vista correspondiente
 getEntidad()          → objeto con los datos de la ONG
 getDonantes()         → array de donantes
 getDonaciones()       → array de donaciones
-saveDonante(datos)    → asigna ID, fecha de alta y registro de consentimiento, y persiste
+saveDonante(datos)    → asigna ID, fecha de alta y registro de la confirmación de lectura, y persiste
 updateDonante(id, d)  → rectifica nombre, NIF y domicilio (null si no existe o está limitado)
 suprimirDonante(id)   → 'eliminado' | 'limitado' | null (ver sección 7.5)
 saveDonacion(don)     → asigna ID y persiste (null si el donante no existe o está limitado)
 initStore()           → precarga desde data/ y migra el esquema (ver sección 7.4)
 ```
 
-**Inicialización:** `app.js` comprueba si `localStorage` ya tiene datos. Si no, hace `fetch()` a los tres JSON de `data/` y los escribe en `localStorage`. Esto ocurre una sola vez (primera carga o tras borrar el storage).
+**Inicialización:** `app.js` llama a `initStore()` antes de pintar nada. `initStore()` (en `store.js`) comprueba si `localStorage` ya tiene datos. Si no, hace `fetch()` a los tres JSON de `data/` y los escribe en `localStorage`. Esto ocurre una sola vez (primera carga o tras borrar el storage). Si ya los tiene, solo ejecuta la migración de esquema.
 
 ### 2.3 Módulos ES (`type="module"`)
 
@@ -89,7 +93,7 @@ Todos los scripts se cargan como ES Modules (`<script type="module" src="js/app.
 ### 2.4 Estilos
 
 - `main.css` define las variables CSS del sistema de diseño (colores, tipografía, espaciado) y los estilos de layout con Flexbox/Grid.
-- `print.css` se aplica con `@media print` incrustado en `main.css` (no como hoja aparte) para evitar una petición HTTP extra. Oculta `<nav>`, `<footer>` y botones; garantiza tipografía ≥ 11pt en papel.
+- Los estilos `@media print` van dentro de `main.css` (no hay hoja aparte), para evitar una petición HTTP extra. Oculta `<nav>`, `<footer>` y botones; garantiza tipografía ≥ 11pt en papel.
 
 ---
 
@@ -103,7 +107,8 @@ Todos los scripts se cargan como ES Modules (`<script type="module" src="js/app.
   "nif": "G00000001",
   "domicilio": "Calle Ficticia, 1, 28001 Madrid",
   "regimen_fiscal": "Ley 49/2002, de 23 de diciembre",
-  "inscripcion_registro": "Registro de Fundaciones núm. 0000 (ficticio)"
+  "inscripcion_registro": "Registro de Fundaciones núm. 0000 (ficticio)",
+  "destino_donativos": "Los donativos se destinan a los programas de acompañamiento social de la entidad (dato ficticio)."
 }
 ```
 
@@ -156,23 +161,25 @@ Mínimo 8 registros distribuidos entre los donantes.
 
 El número de certificado se genera como `CERT-{AÑO}-{id.padStart(5,'0')}` (ej. `CERT-2024-00001`).
 
-La vista `certificado.js` recibe el ID de donación por la ruta hash (`#/certificado/DON001`), recupera la donación y el donante del store, y renderiza el HTML del certificado en `<main>`.
+La vista `certificado.js` recibe el ID de donación por la ruta hash (`#/certificado/DON001`), recupera la donación, el donante y la entidad del store, y renderiza el HTML del certificado en `<main>`. El HTML lo genera `construirCertificado({ entidad, donante, donacion, fechaEmision })`, una función pura exportada que no accede al DOM y se prueba en `tests/certificado.test.mjs`. Si la entidad no tiene `destino_donativos`, la vista no genera el certificado y muestra un mensaje con `role="alert"`.
 
-**Estructura del certificado (orden legal):**
+**Estructura del certificado:**
 
-1. Cabecera: nombre de la entidad, NIF, domicilio y número de certificado.
-2. Mención Ley 49/2002 (texto literal fijo).
-3. Datos del donante: nombre, NIF, domicilio fiscal.
-4. Datos de la donación: fecha, importe, forma de pago.
-5. Declaración de irrevocabilidad (texto literal fijo).
-6. Lugar, fecha de emisión y espacio para firma/sello.
+1. Cabecera: título y número de certificado.
+2. Entidad beneficiaria: denominación, NIF y domicilio (a) y mención de que está incluida entre las entidades beneficiarias del mecenazgo reguladas en el artículo 16 de la Ley 49/2002 (b).
+3. Persona donante: nombre o razón social, NIF y domicilio fiscal (a).
+4. Donación: fecha, importe y forma de pago (c).
+5. Destino del donativo (e) y declaración del carácter puro, simple e irrevocable, sin perjuicio de las normas imperativas civiles sobre revocación de donaciones (f).
+6. Fecha de emisión y espacio para firma y sello de la entidad.
+
+Los extremos (a) a (f) son los del art. 24.3 de la Ley 49/2002 (art. 6.1 del Real Decreto 1270/2003). El extremo (d) no se incluye (ver sección 8.2).
 
 ---
 
 ## 5. Componentes Transversales
 
 ### `nav.js`
-Renderiza la barra de navegación con los enlaces a las cuatro secciones. Marca el enlace activo según el hash actual. Se oculta con `display: none` en `@media print`.
+Renderiza la barra de navegación con los enlaces a las tres secciones (Entidad, Donantes y Donaciones). Marca el enlace activo según el hash actual. Se oculta con `display: none` en `@media print`.
 
 ### `footer.js`
 Renderiza el pie de página con:
@@ -248,6 +255,8 @@ La casilla del alta confirma la lectura de la información. No es la base del tr
 }
 ```
 
+El campo `consentimiento_rgpd` conserva su nombre por compatibilidad: registra la confirmación de lectura de la información de protección de datos (la base jurídica del tratamiento es la ejecución de la relación de donación y la obligación legal, no el consentimiento).
+
 `tratamiento_limitado` es opcional y solo existe tras una solicitud de supresión con donaciones asociadas. Es una decisión de diseño: el RGPD no fija el mecanismo técnico.
 
 ### 7.4 Versión de esquema y migración
@@ -274,3 +283,66 @@ El detalle pinta `enmascararNif(nif)` y un botón con `aria-pressed`. Al alterna
 ### 7.7 Seguridad: alcance y límites
 
 La aplicación no implementa autenticación, control de acceso ni cifrado. Los datos viven en el navegador y solo son válidos para demo con datos ficticios. En producción harían falta autenticación, control de acceso por roles, backend, y cifrado en tránsito (TLS) y en reposo. Esto se documenta en el README (T16).
+
+---
+
+## 8. Fase 4 · Certificado, huecos abiertos y coherencia (REQ-08)
+
+### 8.1 Módulos nuevos y cambios
+
+```
+src/js/
+├── constantes.js            ← + VERSION_POLITICA_MIGRADA ("anterior-a-1.0"), VERSION_ESQUEMA = 3
+├── consentimiento.js        ← NUEVO: funciones puras (sin DOM) sobre el consentimiento
+├── store.js                 ← migración 2→3 (recarga ong_entidad), usa VERSION_POLITICA_MIGRADA
+└── views/
+    ├── certificado.js       ← función pura exportada que genera el HTML del certificado
+    ├── donaciones.js        ← mensaje role="alert" si saveDonacion devuelve null
+    └── donantes.js          ← NIF con campo de solo lectura en la edición; avisos de consentimiento
+tests/
+├── certificado.test.mjs     ← NUEVO: extremos del art. 24.3
+└── consentimiento.test.mjs  ← NUEVO: texto de la fecha y aviso de versión
+```
+
+### 8.2 Certificado: contraste con el art. 24.3 de la Ley 49/2002
+
+Fuentes: art. 24.3 de la Ley 49/2002 y art. 6.1 del Real Decreto 1270/2003 (BOE). El art. 4 del reglamento no regula el certificado.
+
+| Extremo | Aplica a donativos en dinero | Dónde aparece en el certificado |
+|---|---|---|
+| (a) NIF y datos de identificación de donante y entidad | Sí | Secciones "Entidad beneficiaria" y "Persona donante" |
+| (b) Mención de estar incluida entre las reguladas en el art. 16 | Sí | Declaración de la sección "Entidad beneficiaria" (antes citaba la ley sin el artículo) |
+| (c) Fecha e importe | Sí | Sección "Donación" |
+| (d) Documento que acredite la entrega del bien | No: solo donativos no dinerarios | No se añade |
+| (e) Destino que dará la entidad al objeto donado | Sí | Nueva sección "Destino del donativo", con `destino_donativos` |
+| (f) Carácter irrevocable, sin perjuicio de las normas imperativas civiles sobre revocación | Sí | Declaración de la sección "Destino del donativo" (antes omitía la salvedad) |
+
+`data/entidad.json` gana el campo `destino_donativos`. La función pura del certificado recibe `{ entidad, donante, donacion, fechaEmision }` y devuelve el HTML. `renderCertificado` solo obtiene los datos, escribe el HTML y conecta el botón de imprimir. Así los extremos se prueban en `node --test` sin DOM.
+
+### 8.3 Esquema de datos v3
+
+`VERSION_ESQUEMA` pasa a 3. `ong_entidad` se guardó por primera vez al precargar, así que los navegadores con datos anteriores no tienen `destino_donativos`. La migración 2→3 vuelve a cargar `ong_entidad` desde `data/entidad.json` y no toca donantes ni donaciones. La migración es idempotente y `initStore` la ejecuta antes de leer datos. Como la entidad no se edita desde la aplicación, no se pierde ningún cambio del usuario.
+
+### 8.4 Consentimiento: texto y aviso de versión
+
+`consentimiento.js` exporta dos funciones puras:
+
+| Función | Entrada | Salida |
+|---|---|---|
+| `describirConsentimiento(consentimiento)` | `{ aceptado, fecha, version_politica }` | Texto de estado, versión y fecha. Si la versión es `VERSION_POLITICA_MIGRADA`, solo la fecha y "fecha aproximada, registrada antes del control de versiones". En otro caso, fecha y hora |
+| `avisoVersionPolitica(consentimiento)` | Igual | `null` si la versión coincide con `VERSION_POLITICA`; si no, "El donante aceptó la versión X; la vigente es Y" |
+
+Decisión de diseño: un consentimiento migrado (`"anterior-a-1.0"`) también genera el aviso de versión, porque su versión es distinta de la vigente. Si se prefiere no avisar en ese caso, se excluye en `avisoVersionPolitica`.
+
+El aviso se escribe en la región `role="status"` del detalle con `anunciar`. No hay flujo de nueva aceptación.
+
+### 8.5 NIF en el formulario de edición
+
+- Campo `<input readonly>` con el NIF enmascarado y su `<label for>`. El NIF real vive en una variable del módulo `donantes.js` (`nifEnEdicion`) y no se escribe en ningún atributo mientras está oculto.
+- El botón "Mostrar NIF" (etiqueta fija, `aria-pressed`) alterna entre dos estados. Visible: el campo es editable y muestra `nifEnEdicion`. Oculto: se guarda en `nifEnEdicion` lo escrito, el campo vuelve a `readonly` y muestra el valor enmascarado.
+- Anuncio con `anunciar` ("NIF visible." / "NIF oculto."). El formulario incluye `REGION_ESTADO`.
+- `gestionarEnvio` toma el NIF de `nifEnEdicion` cuando está oculto y de `elements.nif` cuando está visible, y lo valida con `RE_NIF` en ambos casos. Si está oculto y no es válido, muestra el campo y lleva el foco a él.
+
+### 8.6 Error de guardado en el formulario de donación
+
+Un elemento `<p class="form-error" role="alert">` dentro del formulario recibe el mensaje cuando `saveDonacion` devuelve `null`. El formulario no se vuelve a pintar, así que conserva los valores escritos. No hay redirección.

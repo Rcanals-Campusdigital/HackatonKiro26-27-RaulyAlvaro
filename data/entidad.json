@@ -3,5 +3,6 @@
   "nif": "G00000001",
   "domicilio": "Calle Ficticia, 1, 28001 Madrid",
   "regimen_fiscal": "Ley 49/2002, de 23 de diciembre, de Régimen Fiscal de las Entidades sin Fines Lucrativos y de los Incentivos Fiscales al Mecenazgo",
-  "inscripcion_registro": "Registro de Fundaciones del Ministerio de Sanidad, Servicios Sociales e Igualdad, núm. 0000 (ficticio)"
+  "inscripcion_registro": "Registro de Fundaciones del Ministerio de Sanidad, Servicios Sociales e Igualdad, núm. 0000 (ficticio)",
+  "destino_donativos": "Los donativos se destinan a los programas de acompañamiento social y reparto de alimentos de la entidad, en cumplimiento de su finalidad específica (dato ficticio para demo)."
 }

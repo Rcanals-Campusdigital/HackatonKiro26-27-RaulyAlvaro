@@ -1,7 +1,7 @@
-# Plan de Tareas — Núcleo Obligatorio
+# Plan de Tareas
 ## Gestión de Donaciones ONG (Ley 49/2002)
 
-> Versión 1.2 · Fases 1 a 3  
+> Versión 1.3 · Fases 1 a 4  
 > Regla: cada tarea produce archivos limpios y completos. No se avanza a la siguiente hasta que la actual está verificada.
 
 ---
@@ -89,7 +89,7 @@
 
 **Qué hacer:**
 1. Crear `src/js/components/nav.js`:
-   - Función `renderNav()` que inyecta el `<nav>` en `<header>` con los cuatro enlaces de navegación.
+   - Función `renderNav()` que inyecta el `<nav>` en `<header>` con los tres enlaces de navegación (Entidad, Donantes y Donaciones).
    - Marca el enlace activo según `window.location.hash` con `aria-current="page"`.
    - Se llama una vez desde `app.js` tras `initStore`.
 2. Crear `src/js/components/footer.js`:
@@ -135,7 +135,7 @@
 2. Función `renderFormularioDonante()`:
    - Formulario con: nombre/razón social, NIF, calle, número, CP, municipio, provincia.
    - Bloque de información básica RGPD (texto visible, no expandible).
-   - Casilla de consentimiento desmarcada por defecto, `required`, con `<label>` asociado.
+   - Casilla de confirmación de lectura de la información de protección de datos, desmarcada por defecto, `required`, con `<label>` asociado. No es el consentimiento: la base jurídica es la ejecución de la relación de donación y la obligación legal.
    - Validación en cliente antes de llamar a `store.saveDonante()`: todos los campos obligatorios, formato NIF.
    - Mensajes de error descriptivos asociados a cada campo (`aria-describedby`).
    - Tras guardar con éxito: mensaje de confirmación y redirección a `#/donantes`.
@@ -145,7 +145,7 @@
    - Botón "Nueva donación para este donante" que navega a `#/donaciones/nueva` con el donante preseleccionado.
 4. Registrar las tres rutas en el router.
 
-**Criterio de verificación:** Se pueden listar, crear y ver donantes. El formulario no se guarda si falta algún campo o si el consentimiento no está marcado. El NIF queda enmascarado en el listado pero visible en el detalle.
+**Criterio de verificación:** Se pueden listar, crear y ver donantes. El formulario no se guarda si falta algún campo o si la lectura de la información no está confirmada. El NIF queda enmascarado en el listado pero visible en el detalle.
 
 ---
 
@@ -180,7 +180,7 @@
 **Qué hacer:**
 1. Función `renderCertificado(donacionId)`:
    - Recupera la donación y el donante del store. Si no existen, muestra un mensaje de error.
-   - Genera el número de certificado: `CERT-{AÑO_DONACION}-{donacionId.padStart(5,'0')}`.
+   - Genera el número de certificado: `CERT-{AÑO_DONACION}-{parte numérica del ID, con 5 dígitos}` (ej. `CERT-2024-00001`).
    - Renderiza el certificado con la estructura legal exacta definida en `design.md` (sección 4):
      1. Cabecera con datos de la entidad y número de certificado.
      2. Mención literal a la Ley 49/2002.
@@ -270,7 +270,7 @@
 
 **Verificación:** REQ-06-08, 06-09. Una sola definición de `mostrarTextoLegal`; el modal devuelve el foco al enlace al cerrarse.
 
-## TAREA 13 · Registro del consentimiento y migración
+## TAREA 13 · Registro de la confirmación de lectura y migración
 
 **Archivos:** `src/js/constantes.js` (nuevo), `src/js/store.js`, `src/js/app.js` (si cambia el arranque), `src/js/components/legal.js`, `docs/politica-privacidad.md`, `data/donantes.json`, `src/js/views/donantes.js`.
 
@@ -321,7 +321,7 @@
 | T10 · Textos legales coherentes | REQ-06-01 a 06-06 |
 | T11 · Aviso legal | REQ-06-07 |
 | T12 · Enlace y módulo legal | REQ-06-08, 06-09 |
-| T13 · Consentimiento y migración | REQ-06-10 a 06-14 |
+| T13 · Confirmación de lectura y migración | REQ-06-10 a 06-14 |
 | T14 · Derechos en el detalle | REQ-06-15 a 06-20 |
 | T15 · NIF enmascarado | REQ-06-21 a 06-23 |
 | T16 · README | REQ-06-24, 06-25 |
@@ -349,7 +349,7 @@
 ## TAREA 19 · Pruebas automáticas
 **Archivos:** `tests/*.test.mjs`, `Readme.md`.
 1. Pruebas con `node:test` y un `localStorage` simulado, según REQ-07-03.
-2. Documentar `node --test tests/` en el README.
+2. Documentar `node --test "tests/*.test.mjs"` en el README.
 **Verificación:** REQ-07-03. Todas las pruebas pasan.
 
 ## TAREA 20 · Anuncios de estado consistentes
@@ -381,3 +381,97 @@
 | T20 · Anuncios de estado | REQ-07-04 |
 | T21 · NIF en edición | REQ-07-05 |
 | T22 · Plazos y README | REQ-07-06, 07-07 |
+
+---
+
+# Fase 4 · Correcciones, cumplimiento del certificado y huecos abiertos (REQ-08)
+
+> Una tarea cada vez, con aprobación entre tareas. Al cerrar cada tarea: `node --check` sobre `src/js`, `node --test "tests/*.test.mjs"`, auditoría con axe-core y Playwright instalados en una carpeta temporal fuera del repositorio (sin `package.json` ni `node_modules` en el proyecto), comprobación de que no queda código residual ni imports sin usar, datos de demo ficticios, y borrado de las carpetas temporales. Cada cierre incluye cómo comprobar a mano lo tocado (teclado, 320 px y lector de pantalla).
+
+## Bloque previo · Correcciones de código
+
+Las tareas A, B y C equivalen a T18, T20 y T21. Antes de escribir código se comprueba qué está hecho y solo se implementa lo que falta.
+
+### TAREA A · Defensa en el almacén
+**Estado previo (T18):** `saveDonacion` ya devuelve `null` sin escribir si el donante no existe o está limitado. La vista no redirige y conserva los valores, pero muestra el error en el párrafo del campo Donante, sin `role="alert"`.
+**Archivos:** `src/js/views/donaciones.js`, `tests/store.test.mjs` (solo si falta comprobar que no se escribe nada).
+1. Mostrar el fallo de `saveDonacion` en un elemento `role="alert"`, conservando valores y sin redirigir.
+2. Comprobar con una prueba que `ong_donaciones` no cambia cuando devuelve `null`.
+**Verificación:** REQ-08-01, 08-02.
+
+### TAREA B · Anuncios de estado consistentes
+**Estado previo (T20):** `estado.js` existe y lo usan el listado de donantes, el historial y el detalle. No hay copia local de `anunciar` ni bloques `role="status"` con texto.
+**Archivos:** ninguno si la comprobación lo confirma.
+1. Verificar con `grep` y en el navegador los criterios REQ-08-03 a 08-05.
+**Verificación:** REQ-08-03 a 08-05. Se informa de lo que falte, si algo falta.
+
+### TAREA C · NIF en el formulario de edición
+**Estado previo (T21):** el NIF aparece enmascarado con un botón "Modificar NIF" que sustituye el bloque por un campo de texto. Falta el campo de solo lectura, el botón "Mostrar NIF" con `aria-pressed`, volver a ocultar y el anuncio de estado.
+**Archivos:** `src/js/views/donantes.js`, `src/css/main.css` (solo si hace falta).
+1. Campo `readonly` con el NIF enmascarado; el NIF real en una variable del módulo, nunca en el DOM mientras está oculto.
+2. Botón "Mostrar NIF" con etiqueta fija y `aria-pressed`. Al activarlo, el campo pasa a editable con el NIF completo; al desactivarlo, se guarda lo escrito en la variable y se vuelve a enmascarar.
+3. Región `role="status"` en el formulario (reutilizando `estado.js`) con "NIF visible." / "NIF oculto.".
+4. `gestionarEnvio` usa el NIF de la variable cuando está oculto y lo valida siempre. Si está oculto y es inválido, lo muestra y lleva el foco al campo.
+5. Eliminar `bloqueNifOculto`, la lógica de "Modificar NIF" y el parámetro `nifOriginal` si quedan sin uso.
+**Verificación:** REQ-08-06 a 08-10.
+
+## TAREA 23 · Certificado conforme al art. 24.3 de la Ley 49/2002
+**Archivos:** `data/entidad.json`, `src/js/views/certificado.js`, `src/js/store.js`, `src/js/constantes.js`, `tests/certificado.test.mjs` (nuevo), `tests/store.test.mjs`, `tests/datos.test.mjs`, `.kiro/specs/requirements.md` (REQ-04-01), `.kiro/specs/design.md` (sección 4).
+1. Añadir `destino_donativos` (ficticio) a `entidad.json`.
+2. Extraer de `renderCertificado` una función pura exportada que genera el HTML del certificado a partir de entidad, donante, donación y fecha de emisión.
+3. Mención de entidad beneficiaria con el artículo 16; destino del donativo en sección propia; irrevocabilidad con la salvedad de las normas imperativas civiles. Mensaje `role="alert"` si falta el destino.
+4. `VERSION_ESQUEMA = 3` y migración idempotente que recarga `ong_entidad` desde `data/entidad.json`.
+5. Pruebas: cada extremo (a, b, c, e, f), artículo 16, destino; migración 2→3; `entidad.json` con `destino_donativos`.
+6. Actualizar REQ-04-01 y `design.md` sección 4 (incluida la no aplicación del extremo d).
+**Verificación:** REQ-08-11 a 08-15.
+
+## TAREA 24 · Coherencia de las especificaciones
+**Archivos:** `.kiro/specs/requirements.md`, `tasks.md`, `design.md`.
+1. REQ-02-02 y REQ-02-03: confirmación de lectura en lugar de consentimiento, con la base jurídica de ejecución de la relación y obligación legal.
+2. `tasks.md` T6 (casilla y criterio de verificación) en el mismo sentido.
+3. Títulos y cabeceras de versión: fases 1 a 4, sin "Núcleo Obligatorio".
+4. `design.md` 2.2: la precarga la hace `initStore()` en `store.js`. Además se corrige lo que quede obsoleto en el árbol de carpetas y en el modelo de datos (por ejemplo `print.css`, que no existe, y los módulos `constantes.js`, `legal.js`, `estado.js` y `tests/`).
+**Verificación:** REQ-08-16, con `grep` de "consentimiento" y "Núcleo" en las especificaciones.
+
+## TAREA 25 · Fecha de consentimiento migrada
+**Archivos:** `src/js/constantes.js`, `src/js/store.js`, `src/js/views/donantes.js`, `src/js/consentimiento.js` (nuevo, funciones puras), `tests/consentimiento.test.mjs` (nuevo), `.kiro/specs/requirements.md` (REQ-06-14).
+1. Constante única para `"anterior-a-1.0"`, usada por la migración y la vista.
+2. Función pura que devuelve el texto del consentimiento: solo fecha y la indicación de aproximada cuando la versión es la migrada; fecha y hora en los demás casos.
+3. El detalle del donante usa esa función.
+4. Actualizar REQ-06-14 y las pruebas de migración.
+**Verificación:** REQ-08-17, 08-18.
+
+## TAREA 26 · Cambio de versión de la política
+**Archivos:** `src/js/consentimiento.js`, `src/js/views/donantes.js`, `tests/consentimiento.test.mjs`.
+1. Función pura que decide si hay que avisar y devuelve el texto "El donante aceptó la versión X; la vigente es Y".
+2. El detalle muestra el aviso informativo en una región `role="status"`. Sin flujo de nueva aceptación.
+3. Pruebas: versión vigente, versión distinta y consentimiento migrado.
+**Verificación:** REQ-08-19, 08-20.
+
+## TAREA 27 · Verificación jurídica restante
+**Archivos:** `docs/politica-privacidad.md` (solo si hay diferencias).
+1. Contrastar con EUR-Lex los arts. 6.1.b, 6.1.c y 17.3.b del RGPD y lo que cita la política.
+2. Contrastar con el BOE la orden que aprueba el modelo 182 y citarla en la política si procede.
+3. Reportar las diferencias y corregir el texto. Mantener el aviso "texto orientativo, no asesoramiento jurídico".
+**Verificación:** REQ-08-21, 08-22. La revisión por un profesional queda fuera del alcance.
+
+## TAREA 28 · Recorrido manual guiado
+**Archivo:** `Readme.md`.
+1. Guía breve con pasos y resultado esperado: NVDA, impresión (Ctrl+P y "Guardar como PDF"), recorrido solo con teclado y vista a 320 px de las tablas con `.btn-sm`.
+2. Casillas sin marcar hasta que una persona las ejecute.
+**Verificación:** REQ-08-23.
+
+## Resumen de entregas · Fase 4
+
+| Tarea | Requisitos |
+|---|---|
+| A · Defensa en el almacén | REQ-08-01, 08-02 |
+| B · Anuncios de estado | REQ-08-03 a 08-05 |
+| C · NIF en edición | REQ-08-06 a 08-10 |
+| T23 · Certificado art. 24.3 | REQ-08-11 a 08-15 |
+| T24 · Coherencia de specs | REQ-08-16 |
+| T25 · Fecha migrada | REQ-08-17, 08-18 |
+| T26 · Versión de la política | REQ-08-19, 08-20 |
+| T27 · Verificación jurídica | REQ-08-21, 08-22 |
+| T28 · Recorrido manual | REQ-08-23 |
+| Todas | REQ-08-24 |

@@ -445,6 +445,7 @@ input[type="checkbox"] {
 
 /* ── 12. Tablas responsive ───────────────────────────────────────── */
 .tabla-contenedor {
+  position: relative;
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -802,6 +803,13 @@ tbody td {
   .certificado-wrapper {
     max-width: 100%;
     margin: 0;
+  }
+
+  .cert-numero,
+  .cert-campo dt,
+  .cert-declaracion,
+  .cert-firma-bloque {
+    font-size: 11pt;
   }
 
   .cert-cabecera {
