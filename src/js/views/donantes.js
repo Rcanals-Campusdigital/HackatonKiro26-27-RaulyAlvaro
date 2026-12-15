@@ -5,6 +5,7 @@ import { getDonantes, getDonaciones, saveDonante, updateDonante, suprimirDonante
 import { navegar } from '../router.js';
 import { mostrarTextoLegal } from '../components/legal.js';
 import { openModal, closeModal } from '../components/modal.js';
+import { REGION_ESTADO, anunciar } from '../components/estado.js';
 import {
   escapar, enmascararNif, formatearFecha, formatearFechaHora, formatearImporte,
   etiquetaFormaPago, formatearDomicilio,
@@ -75,16 +76,34 @@ function campoTexto({ id, etiqueta }, valores) {
 }
 
 /**
- * Genera el HTML de los campos personales del donante (comunes al alta y la edición).
- * @param {Object} [valores] - Valores iniciales por id de campo.
+ * Genera el bloque que muestra el NIF enmascarado con un botón para modificarlo.
+ * @param {string} nif
  * @returns {string}
  */
-function camposDonante(valores = {}) {
+function bloqueNifOculto(nif) {
+  return `
+    <div class="form-grupo" id="grupo-nif">
+      <span id="etiqueta-nif">NIF</span>
+      <div class="td-acciones">
+        <span class="texto-nif">${escapar(enmascararNif(nif))}</span>
+        <button type="button" class="btn btn-secundario" id="modificar-nif">Modificar NIF</button>
+      </div>
+    </div>`;
+}
+
+/**
+ * Genera el HTML de los campos personales del donante (comunes al alta y la edición).
+ * Con nifOculto, el NIF solo se muestra y se edita tras pulsar "Modificar NIF".
+ * @param {Object} [valores] - Valores iniciales por id de campo.
+ * @param {{nifOculto?: boolean}} [opciones]
+ * @returns {string}
+ */
+function camposDonante(valores = {}, { nifOculto = false } = {}) {
   const [nombre, nif, calle, cp, municipio, provincia] = CAMPOS;
   return `
       <p>Los campos marcados con <span aria-hidden="true">*</span><span class="visually-hidden">asterisco</span> son obligatorios.</p>
       ${campoTexto(nombre, valores)}
-      ${campoTexto(nif, valores)}
+      ${nifOculto ? bloqueNifOculto(valores.nif) : campoTexto(nif, valores)}
       ${campoTexto(calle, valores)}
       <div class="form-fila">
         ${campoTexto(cp, valores)}
@@ -96,17 +115,16 @@ function camposDonante(valores = {}) {
 /**
  * Conecta el envío del formulario con la validación compartida entre alta y edición.
  * @param {HTMLFormElement} formulario
- * @param {{conConfirmacionLectura: boolean, alValidar: function(Object): void}} opciones
+ * Si el campo NIF no está en el formulario (edición sin pulsar "Modificar NIF"), se conserva nifOriginal.
+ * @param {{conConfirmacionLectura: boolean, nifOriginal?: string, alValidar: function(Object): void}} opciones
  */
-function gestionarEnvio(formulario, { conConfirmacionLectura, alValidar }) {
+function gestionarEnvio(formulario, { conConfirmacionLectura, nifOriginal, alValidar }) {
   formulario.addEventListener('submit', e => {
     e.preventDefault();
-    const valores = Object.fromEntries(
-      CAMPOS.map(({ id }) => [id, formulario.elements[id].value.trim()])
-    );
-    valores.nif = valores.nif.toUpperCase();
+    const ids = CAMPOS.map(c => c.id).filter(id => formulario.elements[id]);
+    const valores = Object.fromEntries(ids.map(id => [id, formulario.elements[id].value.trim()]));
+    valores.nif = (valores.nif ?? nifOriginal).toUpperCase();
     const errores = validar(valores);
-    const ids = CAMPOS.map(c => c.id);
     if (conConfirmacionLectura) {
       ids.push('consentimiento');
       if (!formulario.elements.consentimiento.checked) {
@@ -162,7 +180,7 @@ export function renderListadoDonantes({ aviso }) {
       <h1>Donantes</h1>
       <a class="btn btn-primario" href="#/donantes/nuevo">Añadir donante</a>
     </div>
-    ${aviso ? `<p class="bloque-exito" role="status">${escapar(aviso)}</p>` : ''}
+    ${REGION_ESTADO}
     <div class="tabla-contenedor">
       <table>
         <caption class="visually-hidden">Listado de donantes</caption>
@@ -170,6 +188,7 @@ export function renderListadoDonantes({ aviso }) {
         <tbody>${filas}</tbody>
       </table>
     </div>`;
+  if (aviso) anunciar(aviso);
 }
 
 /**
@@ -238,34 +257,26 @@ export function renderEditarDonante({ params }) {
   document.getElementById('app-root').innerHTML = `
     <h1>Editar donante</h1>
     <form id="form-donante" class="tarjeta" novalidate>
-      ${camposDonante({ nombre: donante.nombre, nif: donante.nif, ...donante.domicilio })}
+      ${camposDonante({ nombre: donante.nombre, nif: donante.nif, ...donante.domicilio }, { nifOculto: true })}
       <div class="form-acciones">
         <button type="submit" class="btn btn-primario">Guardar cambios</button>
         <a class="btn btn-secundario" href="#/donantes/${escapar(donante.id)}">Cancelar</a>
       </div>
     </form>`;
 
-  gestionarEnvio(document.getElementById('form-donante'), {
+  const formulario = document.getElementById('form-donante');
+  document.getElementById('modificar-nif').addEventListener('click', () => {
+    document.getElementById('grupo-nif').outerHTML = campoTexto(CAMPOS[1], { nif: donante.nif });
+    formulario.elements.nif.focus();
+  });
+  gestionarEnvio(formulario, {
     conConfirmacionLectura: false,
+    nifOriginal: donante.nif,
     alValidar: valores => {
       updateDonante(donante.id, datosDonante(valores));
       navegar(`/donantes/${donante.id}`, 'Datos del donante actualizados correctamente.');
     },
   });
-}
-
-/**
- * Escribe un mensaje en la región de estado del detalle para que se anuncie.
- * @param {string} texto
- */
-function anunciar(texto) {
-  const region = document.getElementById('estado-donante');
-  region.textContent = '';
-  region.classList.remove('bloque-exito');
-  setTimeout(() => {
-    region.textContent = texto;
-    region.classList.add('bloque-exito');
-  }, 50);
 }
 
 /**
@@ -341,7 +352,7 @@ export function renderDetalleDonante({ params, aviso = null }) {
       <h1>${escapar(donante.nombre)}</h1>
       ${limitado ? '' : `<a class="btn btn-primario" href="#/donaciones/nueva?donante=${escapar(donante.id)}">Nueva donación para este donante</a>`}
     </div>
-    <p id="estado-donante" role="status"></p>
+    ${REGION_ESTADO}
     ${limitado ? `<p class="bloque-destacado">El tratamiento de los datos de este donante está limitado desde el ${escapar(formatearFechaHora(donante.tratamiento_limitado.fecha))}. Sus donaciones y certificados se conservan durante el plazo legal (art. 17.3.b RGPD).</p>` : ''}
     <section class="tarjeta" aria-labelledby="titulo-datos">
       <h2 id="titulo-datos">Datos fiscales</h2>

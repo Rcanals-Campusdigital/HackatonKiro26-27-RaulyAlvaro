@@ -1,7 +1,7 @@
 # Diseño de Arquitectura — Núcleo Obligatorio
 ## Gestión de Donaciones ONG (Ley 49/2002)
 
-> Versión 1.0 · Fase 1 — Núcleo Obligatorio
+> Versión 1.2 · Fases 1 a 3 (núcleo, protección de datos reforzada y correcciones)
 
 ---
 
@@ -67,14 +67,17 @@ El enrutador escucha el evento `hashchange` y renderiza la vista correspondiente
 
 ### 2.2 Capa de datos (`store.js`)
 
-`store.js` expone cuatro funciones puras sin efectos secundarios adicionales:
+`store.js` expone estas funciones. Las de escritura persisten en `localStorage` y devuelven el registro guardado, o `null` si no procede:
 
 ```
 getEntidad()          → objeto con los datos de la ONG
 getDonantes()         → array de donantes
 getDonaciones()       → array de donaciones
-saveDonante(donante)  → valida, asigna ID, persiste y devuelve el donante
-saveDonacion(don)     → valida, asigna ID, persiste y devuelve la donación
+saveDonante(datos)    → asigna ID, fecha de alta y registro de consentimiento, y persiste
+updateDonante(id, d)  → rectifica nombre, NIF y domicilio (null si no existe o está limitado)
+suprimirDonante(id)   → 'eliminado' | 'limitado' | null (ver sección 7.5)
+saveDonacion(don)     → asigna ID y persiste (null si el donante no existe o está limitado)
+initStore()           → precarga desde data/ y migra el esquema (ver sección 7.4)
 ```
 
 **Inicialización:** `app.js` comprueba si `localStorage` ya tiene datos. Si no, hace `fetch()` a los tres JSON de `data/` y los escribe en `localStorage`. Esto ocurre una sola vez (primera carga o tras borrar el storage).
@@ -120,7 +123,11 @@ Array de objetos. Cada donante tiene:
     "provincia": "Madrid"
   },
   "fecha_alta": "2024-01-15",
-  "consentimiento_rgpd": true
+  "consentimiento_rgpd": {
+    "aceptado": true,
+    "fecha": "2024-01-15T10:30:00.000Z",
+    "version_politica": "1.0"
+  }
 }
 ```
 

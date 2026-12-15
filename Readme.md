@@ -44,16 +44,17 @@ Esta sección resume el tratamiento de datos de la aplicación. El texto complet
 - **Información básica** visible en el alta, con enlace a la política completa. La casilla de confirmación de lectura está desmarcada por defecto y es obligatoria.
 - **Registro del consentimiento** como `{ aceptado, fecha, version_politica }`. La versión se define en un único sitio (`src/js/constantes.js`).
 - **Versión del esquema de almacenamiento** con migración automática, para no perder datos guardados con estructuras anteriores.
-- **Minimización del NIF:** aparece enmascarado en listados, selectores y detalle. Se puede mostrar con el botón "Mostrar NIF". Solo se ve completo, sin pedirlo, en el certificado, donde es obligatorio (art. 24 Ley 49/2002).
+- **Minimización del NIF:** aparece enmascarado en listados, selectores y detalle. Se puede mostrar con el botón "Mostrar NIF". En el formulario de edición solo se ve y se modifica tras pulsar "Modificar NIF". Solo se ve completo, sin pedirlo, en el certificado, donde es obligatorio (art. 24 Ley 49/2002).
 - **Datos de demo ficticios:** nombres, NIF, domicilios y correos inventados.
 - **Escape de HTML** en todo texto de usuario que se pinta en pantalla.
+- **Integridad en el almacén:** no se registran donaciones de un donante inexistente o con el tratamiento limitado.
 
 ### Derechos implementados en la aplicación
 
 Desde el detalle de cada donante:
 
 - **Acceso y portabilidad:** "Exportar datos del donante" descarga un JSON con sus datos personales y sus donaciones.
-- **Rectificación:** "Editar donante", con las mismas validaciones que el alta.
+- **Rectificación:** "Editar donante", con las mismas validaciones que el alta. Si no se pulsa "Modificar NIF", el NIF se conserva sin cambios.
 - **Supresión:** "Eliminar donante", con confirmación en un modal accesible. Si el donante no tiene donaciones, se elimina. Si las tiene, no se elimina: se conservan por obligación legal (art. 17.3.b RGPD) y se limita el tratamiento. Un donante con el tratamiento limitado no se puede editar ni recibir nuevas donaciones.
 
 La oposición y la retirada del consentimiento para comunicaciones opcionales se gestionan por los canales de contacto de la política (ficticios). La app no envía comunicaciones.
@@ -70,32 +71,41 @@ La oposición y la retirada del consentimiento para comunicaciones opcionales se
 - **Autenticación** de las personas usuarias y **control de acceso** por roles.
 - **Backend** con base de datos, registro de accesos y copias de seguridad.
 - **Cifrado en tránsito** (HTTPS/TLS) **y en reposo**.
-- Revisión jurídica de los textos por un profesional y por el Delegado de Protección de Datos, y un procedimiento para atender solicitudes de derechos.
+- Revisión jurídica de los textos por un profesional y por el Delegado de Protección de Datos, y un procedimiento para atender solicitudes de derechos. Los artículos y plazos citados en la política se han contrastado con el texto del BOE (art. 30 del Código de Comercio, arts. 66 y 70 de la Ley 58/2003, art. 32 de la LOPDGDD y art. 24 de la Ley 49/2002), pero no sustituyen a esa revisión.
 - Evaluación de si procede un registro de actividades del tratamiento y una evaluación de impacto.
+
+## Pruebas automáticas
+
+Las pruebas no necesitan dependencias. Requieren Node.js 22 o superior. Desde la raíz del repositorio:
+
+```
+node --test tests/
+```
+
+Cubren la capa de datos (migración de esquema, alta, rectificación, supresión con y sin donaciones, bloqueo de donaciones a donantes con tratamiento limitado) y la coherencia entre los datos de demo y los textos legales (por ejemplo, que la inscripción registral del aviso legal coincida con `data/entidad.json`).
 
 ## Lista de comprobación de accesibilidad y diseño responsive
 
-Para revisar antes de entregar (WCAG 2.1 AA):
+Estado a la fecha de la última revisión (WCAG 2.1 AA). Las casillas marcadas se verificaron con axe-core y Playwright en 8 vistas y a 320, 480, 768 y 1024 px. Las que siguen sin marcar requieren una persona.
 
 **Accesibilidad**
 
-- [ ] `lang="es"` en `<html>` y un `<h1>` por vista, con jerarquía de encabezados lógica.
-- [ ] Contraste de texto de al menos 4,5:1.
-- [ ] Toda la app se maneja solo con teclado (Tab, Intro, Espacio, Escape) y el foco se ve en todos los elementos.
-- [ ] Cada `<input>`, `<select>` y `<textarea>` tiene su `<label for>`.
-- [ ] Las imágenes funcionales tienen `alt` y las decorativas `aria-hidden="true"`.
-- [ ] Los errores de formulario están asociados a su campo con `aria-describedby`.
-- [ ] Los mensajes de estado usan `role="status"` y los avisos de error `role="alert"`.
-- [ ] Los modales atrapan el foco, se cierran con Escape y devuelven el foco al elemento que los abrió.
-- [ ] El botón "Mostrar NIF" usa `aria-pressed` y anuncia el cambio.
+- [x] `lang="es"` en `<html>` y un `<h1>` por vista, con jerarquía de encabezados lógica.
+- [x] Contraste de texto de al menos 4,5:1.
+- [ ] Toda la app se maneja solo con teclado y el foco se ve en todos los elementos. *Verificado en el detalle del donante, los formularios y los modales; falta un recorrido manual completo.*
+- [x] Cada `<input>`, `<select>` y `<textarea>` tiene su `<label for>`.
+- [x] Las imágenes funcionales tienen `alt` y las decorativas `aria-hidden="true"`.
+- [x] Los errores de formulario están asociados a su campo con `aria-describedby`.
+- [ ] Los mensajes de estado usan `role="status"` y los avisos de error `role="alert"`. *La estructura está verificada; falta comprobar con un lector de pantalla (por ejemplo, NVDA) que se anuncian.*
+- [x] Los modales atrapan el foco, se cierran con Escape y devuelven el foco al elemento que los abrió.
+- [x] El botón "Mostrar NIF" usa `aria-pressed` y anuncia el cambio. *El anuncio real queda pendiente con lector de pantalla.*
 
 **Diseño responsive**
 
-- [ ] Funciona desde 320 px de ancho sin desplazamiento horizontal de la página (las tablas se desplazan dentro de su contenedor).
-- [ ] Botones y áreas táctiles de al menos 44×44 px.
-- [ ] Se comprueba a 320, 480, 768 y 1024 px.
-- [ ] El certificado se imprime limpio (sin navegación, botones ni pie de página) y con tipografía de al menos 11 pt.
-
+- [x] Funciona desde 320 px de ancho sin desplazamiento horizontal de la página (las tablas se desplazan dentro de su contenedor).
+- [x] Botones y áreas táctiles de al menos 44×44 px.
+- [x] Se comprueba a 320, 480, 768 y 1024 px.
+- [ ] El certificado se imprime limpio (sin navegación, botones ni pie de página) y con tipografía de al menos 11 pt. *Verificado emulando el medio de impresión; falta probar con Ctrl+P y "Guardar como PDF".*
 ---
 # Hackathon Kiro AWS × Campus Digital FP
 

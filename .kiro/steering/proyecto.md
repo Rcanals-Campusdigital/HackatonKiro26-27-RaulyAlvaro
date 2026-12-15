@@ -4,6 +4,7 @@
 - **Desarrollo Spec-Driven estrictamente secuencial:** No generes ni modifiques código fuera de la tarea actual aprobada.
 - **Cero código residual:** Prohibido dejar archivos de prueba huérfanos, imports sin usar, funciones duplicadas, estilos inline innecesarios o código comentado. Si refactorizas o reemplazas un componente, elimina o sobrescribe el anterior por completo.
 - **Stack ligero y autocontenido:** Utiliza HTML5 semántico, CSS3 moderno (variables CSS, Flexbox/Grid) y JavaScript Vanilla modular (ES Modules) con persistencia en `localStorage` precargada con datos sintéticos, sin dependencias pesadas innecesarias.
+- **Pruebas:** viven en `tests/` (`node --test tests/`, sin dependencias) y no cuentan como código residual. Toda lógica de `store.js` nueva o modificada lleva su prueba. Las herramientas de auditoría (Playwright, axe-core) se usan desde una carpeta temporal fuera del repositorio.
 - **Idioma:** Todo el código visible al usuario, textos legales, etiquetas, mensajes de error y documentación deben estar en español de España.
 
 ## 2. Accesibilidad (WCAG 2.1 AA — Obligatorio)

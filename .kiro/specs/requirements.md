@@ -1,7 +1,7 @@
 # Requisitos — Núcleo Obligatorio
 ## Gestión de Donaciones ONG (Ley 49/2002)
 
-> Versión 1.0 · Fase 1 — Núcleo Obligatorio  
+> Versión 1.2 · Fases 1 a 3  
 > Formato: User Stories con criterios de aceptación (Gherkin simplificado)
 
 ---
@@ -72,7 +72,7 @@
   - Importe exacto en euros (formato `#.##0,00 €`).
   - Forma de pago.
   - Mención literal al carácter irrevocable, puro y simple de la donación.
-- **REQ-04-02** El certificado tiene una vista limpia (`/certificado?id=X`) que, al imprimir (`@media print`), oculta toda la navegación, botones y pie de página de la app, y muestra únicamente el contenido del certificado con tipografía legible (mínimo 11pt en papel).
+- **REQ-04-02** El certificado tiene una vista limpia (`#/certificado/:id`) que, al imprimir (`@media print`), oculta toda la navegación, botones y pie de página de la app, y muestra únicamente el contenido del certificado con tipografía legible (mínimo 11pt en papel).
 - **REQ-04-03** El botón "Imprimir / Guardar como PDF" llama a `window.print()`.
 - **REQ-04-04** El certificado incluye un número de certificado único (generado de forma determinista a partir del ID de la donación).
 - **REQ-04-05** El certificado puede generarse desde el historial de donaciones y desde el detalle del donante.
@@ -156,3 +156,28 @@
 | REQ-06-15 a 06-20 | T14 |
 | REQ-06-21 a 06-23 | T15 |
 | REQ-06-24, 06-25 | T16 |
+
+---
+
+## REQ-07 · Correcciones y verificación (Fase 3)
+
+> Origen: revisión de la fase 2. Mejora la coherencia de las especificaciones, la integridad de los datos y la verificabilidad.
+
+- **REQ-07-01** Las especificaciones no se contradicen con el esquema de datos vigente: `design.md`, `tasks.md` y `requirements.md` describen `consentimiento_rgpd` como objeto, la ruta del certificado es `#/certificado/:id` y las cabeceras indican la fase actual.
+- **REQ-07-02** `saveDonacion` no registra donaciones de un donante inexistente o con `tratamiento_limitado`. Devuelve `null` y la vista muestra un mensaje de error asociado al campo Donante.
+- **REQ-07-03** El repositorio incluye pruebas ejecutables con `node --test` y sin dependencias, en `tests/`. Cubren: migración de esquema (idempotente, conserva donaciones), `saveDonante`, `updateDonante`, `suprimirDonante` (con y sin donaciones), `saveDonacion` con donante limitado, coherencia de `inscripcion_registro` con `docs/aviso-legal.md` y estructura de `data/donantes.json`.
+- **REQ-07-04** Una única función `anunciar` (módulo compartido) escribe los mensajes de estado en una región `role="status"` presente en el DOM antes del texto. La usan el listado de donantes, el historial de donaciones y el detalle del donante.
+- **REQ-07-05** En el formulario de edición el NIF no se muestra por defecto: aparece enmascarado con un botón "Modificar NIF" que revela el campo. Si no se revela, el NIF se conserva sin cambios al guardar.
+- **REQ-07-06** La política de privacidad cita los plazos de conservación conforme al texto vigente del BOE (art. 30 del Código de Comercio; arts. 66 y 70 de la Ley 58/2003; art. 32 LOPDGDD).
+- **REQ-07-07** El README distingue las casillas verificadas de las que requieren prueba manual (lector de pantalla e impresión real), explica cómo ejecutar las pruebas e indica que los textos legales requieren revisión profesional.
+
+### Trazabilidad requisito → tarea
+
+| Requisito | Tarea |
+|---|---|
+| REQ-07-01 | T17 |
+| REQ-07-02 | T18 |
+| REQ-07-03 | T19 |
+| REQ-07-04 | T20 |
+| REQ-07-05 | T21 |
+| REQ-07-06, 07-07 | T22 |

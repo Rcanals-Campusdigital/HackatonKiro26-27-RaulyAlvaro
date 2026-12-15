@@ -1,7 +1,7 @@
 # Plan de Tareas — Núcleo Obligatorio
 ## Gestión de Donaciones ONG (Ley 49/2002)
 
-> Versión 1.0 · Fase 1 — Núcleo Obligatorio  
+> Versión 1.2 · Fases 1 a 3  
 > Regla: cada tarea produce archivos limpios y completos. No se avanza a la siguiente hasta que la actual está verificada.
 
 ---
@@ -17,7 +17,7 @@
 
 **Qué hacer:**
 1. Crear `data/entidad.json` con los datos de la ONG ficticia según el modelo del diseño (denominación, NIF `G00000001`, domicilio ficticio, referencia a Ley 49/2002).
-2. Crear `data/donantes.json` con 5 donantes sintéticos. Todos los NIF con formato ficticio (`0000000XR`, etc.), nombres inventados, domicilios ficticios. Incluir el campo `consentimiento_rgpd: true`.
+2. Crear `data/donantes.json` con 5 donantes sintéticos. Todos los NIF con formato ficticio (`0000000XR`, etc.), nombres inventados, domicilios ficticios. Incluir el campo `consentimiento_rgpd` (en la fase 2 pasa a ser un objeto `{ aceptado, fecha, version_politica }`).
 3. Crear `data/donaciones.json` con 8 donaciones sintéticas distribuidas entre los 5 donantes, con fechas y formas de pago variadas. Importes variados entre 25 € y 500 €.
 4. Crear `docs/aviso-legal.md` con un borrador orientativo que mencione que es un texto de demo y no constituye asesoramiento jurídico.
 5. Crear `docs/politica-privacidad.md` con un borrador orientativo (responsable ficticio, finalidades, derechos ARCO, plazo de conservación) con la misma advertencia de demo.
@@ -325,3 +325,59 @@
 | T14 · Derechos en el detalle | REQ-06-15 a 06-20 |
 | T15 · NIF enmascarado | REQ-06-21 a 06-23 |
 | T16 · README | REQ-06-24, 06-25 |
+
+---
+
+# Fase 3 · Correcciones y verificación (REQ-07)
+
+> Mismas reglas que la fase 2: cero código residual, datos ficticios, accesibilidad y responsive en lo tocado.
+
+## TAREA 17 · Coherencia de las especificaciones
+**Archivos:** `.kiro/specs/design.md`, `tasks.md`, `requirements.md`.
+1. `design.md`: modelo 3.2 con `consentimiento_rgpd` como objeto; funciones de `store.js` actualizadas; cabecera de versión.
+2. `tasks.md` T1: corregir la mención a `consentimiento_rgpd: true`.
+3. `requirements.md` REQ-04-02: ruta `#/certificado/:id`.
+4. Cabeceras de versión de los tres documentos.
+**Verificación:** REQ-07-01.
+
+## TAREA 18 · Defensa en el almacén
+**Archivos:** `src/js/store.js`, `src/js/views/donaciones.js`.
+1. `saveDonacion` devuelve `null` si el donante no existe o tiene el tratamiento limitado.
+2. La vista muestra el error en el campo Donante y devuelve el foco a él.
+**Verificación:** REQ-07-02.
+
+## TAREA 19 · Pruebas automáticas
+**Archivos:** `tests/*.test.mjs`, `Readme.md`.
+1. Pruebas con `node:test` y un `localStorage` simulado, según REQ-07-03.
+2. Documentar `node --test tests/` en el README.
+**Verificación:** REQ-07-03. Todas las pruebas pasan.
+
+## TAREA 20 · Anuncios de estado consistentes
+**Archivos:** `src/js/components/estado.js` (nuevo), `views/donantes.js`, `views/donaciones.js`.
+1. Extraer `anunciar` a `estado.js`, con la región `<p id="estado-vista" role="status">` siempre presente.
+2. Usarla en listado, historial y detalle. Eliminar la copia local y los `<p role="status">` con texto.
+**Verificación:** REQ-07-04.
+
+## TAREA 21 · NIF en el formulario de edición
+**Archivo:** `src/js/views/donantes.js`.
+1. NIF enmascarado con botón "Modificar NIF" que revela el campo y le da el foco.
+2. Si no se revela, `gestionarEnvio` usa el NIF original.
+**Verificación:** REQ-07-05.
+
+## TAREA 22 · Plazos legales y README
+**Archivos:** `docs/politica-privacidad.md`, `Readme.md`, `.kiro/steering/proyecto.md`.
+1. Ajustar la redacción de los plazos al texto del BOE.
+2. README: casillas verificadas, pendientes manuales, pruebas, nota de revisión profesional.
+3. Steering: las pruebas viven en `tests/` y no cuentan como código residual.
+**Verificación:** REQ-07-06, 07-07.
+
+## Resumen de entregas · Fase 3
+
+| Tarea | Requisitos |
+|---|---|
+| T17 · Coherencia de specs | REQ-07-01 |
+| T18 · Defensa en el almacén | REQ-07-02 |
+| T19 · Pruebas automáticas | REQ-07-03 |
+| T20 · Anuncios de estado | REQ-07-04 |
+| T21 · NIF en edición | REQ-07-05 |
+| T22 · Plazos y README | REQ-07-06, 07-07 |

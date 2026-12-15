@@ -4,6 +4,7 @@
 
 import { getDonantes, getDonaciones, saveDonacion } from '../store.js';
 import { navegar } from '../router.js';
+import { REGION_ESTADO, anunciar } from '../components/estado.js';
 import {
   escapar, enmascararNif, formatearFecha, formatearImporte, etiquetaFormaPago, listarFormasPago,
 } from '../format.js';
@@ -68,7 +69,7 @@ export function renderHistorialDonaciones({ aviso }) {
       <h1>Donaciones</h1>
       <a class="btn btn-primario" href="#/donaciones/nueva">Registrar donación</a>
     </div>
-    ${aviso ? `<p class="bloque-exito" role="status">${escapar(aviso)}</p>` : ''}
+    ${REGION_ESTADO}
     <div class="tabla-contenedor">
       <table>
         <caption class="visually-hidden">Historial de donaciones</caption>
@@ -76,6 +77,7 @@ export function renderHistorialDonaciones({ aviso }) {
         <tbody>${filas}</tbody>
       </table>
     </div>`;
+  if (aviso) anunciar(aviso);
 }
 
 /**
@@ -148,7 +150,14 @@ export function renderFormularioDonacion({ query }) {
       return;
     }
 
-    saveDonacion(valores);
+    if (!saveDonacion(valores)) {
+      const aviso = document.getElementById('error-donante_id');
+      aviso.textContent = 'Este donante no admite nuevas donaciones.';
+      aviso.classList.add('visible');
+      formulario.elements.donante_id.setAttribute('aria-invalid', 'true');
+      formulario.elements.donante_id.focus();
+      return;
+    }
     navegar('/donaciones', 'Donación registrada correctamente.');
   });
 }

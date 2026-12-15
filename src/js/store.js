@@ -167,10 +167,13 @@ export function suprimirDonante(id) {
 
 /**
  * Guarda una nueva donación en localStorage.
+ * No registra donaciones de un donante inexistente o con el tratamiento limitado.
  * @param {Object} datos - Datos del formulario sin ID.
- * @returns {Object} La donación guardada con ID asignado.
+ * @returns {Object|null} La donación guardada con ID asignado, o null si no procede.
  */
 export function saveDonacion(datos) {
+  const donante = getDonantes().find(d => d.id === datos.donante_id);
+  if (!donante || donante.tratamiento_limitado) return null;
   const donaciones = getDonaciones();
   const nueva = {
     ...datos,

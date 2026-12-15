@@ -56,8 +56,8 @@ No se adoptan decisiones basadas únicamente en el tratamiento automatizado de d
 
 ## 7. Plazo de conservación
 
-- **Datos de la donación y certificados:** se conservan durante el plazo legal. Como referencia, la documentación contable debe conservarse 6 años (art. 30 del Código de Comercio) y la documentación con trascendencia tributaria mientras no prescriban los derechos de la Administración (arts. 66 y 70 de la Ley 58/2003, General Tributaria; 4 años como regla general). Se aplica el plazo más largo.
-- **Otros datos del donante:** se conservan mientras dure la relación y, después, bloqueados durante los plazos de prescripción de posibles responsabilidades (art. 32 de la Ley Orgánica 3/2018, LOPDGDD).
+- **Datos de la donación y certificados:** se conservan durante el plazo legal. Como referencia, los libros, la documentación y los justificantes del negocio deben conservarse 6 años a partir del último asiento (art. 30 del Código de Comercio). Las obligaciones formales de carácter tributario son exigibles mientras no prescriba el derecho de la Administración a determinar la deuda, que prescribe a los 4 años (arts. 66 y 70 de la Ley 58/2003, General Tributaria). Se aplica el plazo más largo.
+- **Otros datos del donante:** se conservan mientras dure la relación y, después, bloqueados, sin posibilidad de tratarlos ni verlos, y solo a disposición de jueces, tribunales, Ministerio Fiscal y Administraciones competentes durante el plazo de prescripción de las posibles responsabilidades (art. 32 de la Ley Orgánica 3/2018, LOPDGDD).
 - Transcurridos los plazos, los datos se suprimen.
 - Las donaciones y los certificados no pueden suprimirse antes de ese plazo, aunque se solicite la supresión (art. 17.3.b RGPD). En ese caso se limita el tratamiento.
 
