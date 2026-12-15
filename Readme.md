@@ -12,18 +12,27 @@ Prototipo web para que una ONG registre donaciones en dinero y emita certificado
 
 > **Solo válido para demo con datos ficticios.** No debe usarse con datos personales reales. Los textos legales son orientativos y no constituyen asesoramiento jurídico.
 
+## Versión publicada
+
+La aplicación se publica con GitHub Pages desde la rama `main`, en la carpeta raíz del repositorio. Cada `git push` a `main` actualiza la web en uno o dos minutos:
+
+https://rcanals-campusdigital.github.io/HackatonKiro26-27-RaulyAlvaro/
+
+Los datos de cada persona se guardan en el `localStorage` de su navegador, así que no se comparten entre quienes abren la web. Todos los datos son ficticios.
+
 ## Cómo arrancar la aplicación en local
 
 La aplicación usa módulos ES y `fetch`, así que no funciona abriendo `index.html` con doble clic (`file://`). Hay que servirla por HTTP desde la **raíz del repositorio**, porque lee `data/` y `docs/`, que están fuera de `src/`.
 
-1. Instala [Node.js](https://nodejs.org/) (versión LTS).
-2. Abre una terminal en la raíz del repositorio y ejecuta:
+1. Descarga el repositorio (`git clone https://github.com/Rcanals-Campusdigital/HackatonKiro26-27-RaulyAlvaro.git` o el botón *Code → Download ZIP* de GitHub) y, si es un ZIP, descomprímelo.
+2. Instala [Node.js](https://nodejs.org/) (versión LTS).
+3. Abre una terminal en la raíz del repositorio y ejecuta:
 
    ```
    npx serve .
    ```
 
-3. Abre en el navegador la dirección que indique la terminal, añadiendo `/src/` (por ejemplo, `http://localhost:3000/src/`).
+4. Abre en el navegador la dirección que indique la terminal (por ejemplo, `http://localhost:3000`). La página raíz redirige a la aplicación en `/src/`.
 
 Sirve cualquier servidor de archivos estáticos (por ejemplo, la extensión Live Server de VS Code, abriendo `src/index.html`). Para volver a los datos de demo, borra los datos del sitio en el navegador (`localStorage`) y recarga.
 
