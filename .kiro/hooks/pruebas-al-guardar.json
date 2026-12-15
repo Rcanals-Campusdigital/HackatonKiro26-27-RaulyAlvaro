@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Pruebas al guardar",
+      "trigger": "PostFileSave",
+      "timeout": 120,
+      "description": "Ejecuta las pruebas automaticas (node --test) cuando se guarda un archivo de src/js o de tests.",
+      "matcher": "(src[\\\\/]js[\\\\/].*\\.js|tests[\\\\/].*\\.mjs)$",
+      "action": {
+        "type": "command",
+        "command": "node --test \"tests/*.test.mjs\""
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # Plan de Tareas
 ## Gestión de Donaciones ONG (Ley 49/2002)
 
-> Versión 1.3 · Fases 1 a 4  
+> Versión 1.5 · Fases 1 a 6  
 > Regla: cada tarea produce archivos limpios y completos. No se avanza a la siguiente hasta que la actual está verificada.
 
 ---
@@ -475,3 +475,134 @@ Las tareas A, B y C equivalen a T18, T20 y T21. Antes de escribir código se com
 | T27 · Verificación jurídica | REQ-08-21, 08-22 |
 | T28 · Recorrido manual | REQ-08-23 |
 | Todas | REQ-08-24 |
+
+---
+
+# Fase 5 · Mejora visual, dinamismo y formalidad (REQ-09)
+
+> Mismas reglas que las fases anteriores: una tarea cada vez con aprobación entre tareas. Al cerrar cada tarea: `node --check` sobre `src/js`, `node --test "tests/*.test.mjs"`, prueba rápida en el navegador (carga sin errores de consola), auditoría con axe-core y Playwright desde una carpeta temporal fuera del repositorio, y cómo comprobarlo a mano. Es un rediseño de presentación: no se tocan datos, textos legales ni la lógica de `store.js`.
+
+## TAREA 29 · Sistema de diseño
+**Archivos:** `src/css/main.css`.
+1. Redefinir las variables: paleta institucional (azul marino, acento cálido, neutros), tipografía de sistema con escala y pesos, espaciado, radios y sombras suaves.
+2. Revisar los contrastes de cada par de colores (texto 4,5:1, controles 3:1).
+**Verificación:** REQ-09-01, 09-02. La aplicación se ve con la nueva paleta y axe-core da 0 violaciones.
+
+## TAREA 30 · Cabecera, navegación, pie e iconos
+**Archivos:** `src/js/components/iconos.js` (nuevo), `src/js/components/nav.js`, `src/js/components/footer.js`, `src/css/main.css`.
+1. Módulo de iconos SVG en línea, decorativos.
+2. Cabecera con marca (icono y denominación) y navegación con estado activo claro; a 320 px se reorganiza sin desbordar.
+3. Pie en bloques, con los enlaces legales y el aviso.
+**Verificación:** REQ-09-03 a 09-05.
+
+## TAREA 31 · Componentes
+**Archivos:** `src/css/main.css` y, solo si hace falta el marcado, las vistas (`entidad.js`, `donantes.js`, `donaciones.js`).
+1. Tarjetas, botones, tablas, formularios y mensajes con estilo coherente y estados definidos.
+2. Mensajes de éxito, aviso y error con icono y texto.
+**Verificación:** REQ-09-06.
+
+## TAREA 32 · Dinamismo
+**Archivos:** `src/css/main.css`.
+1. Transiciones de 150 a 300 ms en botones, enlaces, filas y aparición de vista y mensajes.
+2. Bloque `@media (prefers-reduced-motion: reduce)` que anula animaciones y transiciones.
+**Verificación:** REQ-09-07, 09-08. Con la preferencia activada no hay movimiento.
+
+## TAREA 33 · Inicio con resumen de actividad
+**Archivos:** `src/js/resumen.js` (nuevo, funciones puras), `src/js/views/entidad.js`, `src/css/main.css`, `tests/resumen.test.mjs` (nuevo).
+1. Funciones puras: totales, importe del ejercicio en curso y últimas donaciones.
+2. El inicio muestra el resumen en tarjetas y debajo la ficha de la entidad actual.
+3. Pruebas con datos ficticios y con datos vacíos.
+**Verificación:** REQ-09-09, 09-10.
+
+## TAREA 34 · Verificación y no regresión
+**Sin archivos nuevos.** Auditoría con axe-core a 320, 480, 768 y 1024 px en todas las vistas, impresión emulada del certificado, flujos completos y limpieza de residuos.
+**Verificación:** REQ-09-11 a 09-13.
+
+## Resumen de entregas · Fase 5
+
+| Tarea | Requisitos |
+|---|---|
+| T29 · Sistema de diseño | REQ-09-01, 09-02 |
+| T30 · Cabecera, navegación, pie e iconos | REQ-09-03 a 09-05 |
+| T31 · Componentes | REQ-09-06 |
+| T32 · Dinamismo | REQ-09-07, 09-08 |
+| T33 · Inicio con resumen | REQ-09-09, 09-10 |
+| T34 · Verificación | REQ-09-11 a 09-13 |
+
+---
+
+# Fase 6 · Mejoras del reto, impacto social y entregables (REQ-10)
+
+> Hoy es el día del hackatón y la entrega es a las 12:00. El orden es el de prioridad: T35 a T40. Una tarea cada vez, con aprobación entre tareas. T40 solo si queda tiempo. La numeración T29 a T34 es del rediseño visual (Fase 5). Al cerrar cada tarea: `node --check` sobre cada archivo de `src/js`, `node --test "tests/*.test.mjs"`, prueba rápida en navegador (sin errores de consola), auditoría con axe-core y Playwright desde una carpeta temporal fuera del repositorio (que se borra al terminar), comprobación de que no queda código residual ni imports sin usar, datos de demo ficticios, trazabilidad actualizada y README marcado solo con lo verificado. Cada cierre indica cómo comprobarlo a mano (teclado, 320 px y, si procede, lector de pantalla).
+
+## TAREA 35 · Entregables de Kiro y pitch (sin código de la aplicación)
+**Archivos:** `docs/pitch.md`, `.kiro/hooks/` (hook), `.kiro/steering/pruebas-y-diseno.md`, `.kiro/skills/` (solo si Kiro lo soporta), `Readme.md`.
+1. Guion del pitch de 3 minutos con tiempos y demo guiada con rutas exactas.
+2. Hook de ejecución de pruebas al guardar `src/js/**/*.js` y `tests/**/*.mjs`, creado con la herramienta de hooks de Kiro para respetar el formato.
+3. Steering de pruebas y diseño, contrastado con el código y el CSS reales.
+4. Skill del certificado del art. 24.3 solo si la documentación oficial de Kiro confirma el formato. Si no, se indica y no se crea.
+5. Enlaces en el README.
+**Verificación:** REQ-10-01 a 10-05.
+
+## TAREA 36 · Certificado anual por donante y ejercicio
+**Archivos:** `src/js/historico.js` (nuevo, funciones puras), `src/js/components/certificadoPartes.js` (nuevo, secciones comunes), `src/js/views/certificado.js`, `src/js/views/certificadoAnual.js` (nuevo), `src/js/views/donantes.js`, `src/js/app.js`, `src/css/main.css` (solo si hace falta), `tests/historico.test.mjs` (nuevo), `tests/certificado.test.mjs`.
+1. Funciones puras de agrupación por donante y ejercicio.
+2. Extraer las secciones comunes (entidad con el artículo 16, donante, destino e irrevocabilidad, firma) de `construirCertificado` y reutilizarlas.
+3. Vista del certificado anual y ruta `#/certificado-anual/:donanteId/:ejercicio`.
+4. Enlaces por ejercicio en el detalle del donante.
+5. Pruebas de agrupación y de los extremos del art. 24.3 en el anual.
+**Verificación:** REQ-10-06 a 10-13.
+
+## TAREA 37 · Donaciones periódicas e histórico por donante
+**Archivos:** `src/js/constantes.js`, `src/js/store.js`, `src/js/historico.js`, `src/js/views/donaciones.js`, `src/js/views/donantes.js`, `data/donaciones.json`, `data/donantes.json` (solo el donante recurrente), `tests/store.test.mjs`, `tests/historico.test.mjs`, `tests/datos.test.mjs`.
+1. Constante con los valores de `periodicidad`.
+2. `VERSION_ESQUEMA = 4` y migración idempotente.
+3. Selector en el formulario y validación en la vista y en `saveDonacion`.
+4. Histórico agrupado por ejercicio y función pura de recurrencia.
+5. Datos de demo con donaciones periódicas y un donante recurrente.
+**Verificación:** REQ-10-14 a 10-18.
+
+## TAREA 38 · Ficha pública y cuadro de mando de impacto
+**Archivos:** `data/entidad.json`, `images/logo-entidad.svg` (nuevo), `src/js/constantes.js`, `src/js/store.js`, `src/js/resumen.js` (nuevo), `src/js/views/entidad.js`, `src/js/views/panel.js` (nuevo), `src/js/components/nav.js`, `src/js/app.js`, `src/css/main.css`, `tests/resumen.test.mjs` (nuevo), `tests/store.test.mjs`, `tests/datos.test.mjs`.
+1. Campos nuevos de la entidad y logo SVG propio.
+2. `VERSION_ESQUEMA = 5` y migración que recarga la entidad.
+3. Ficha con logo, misión y contacto.
+4. Función pura `calcularPanel`, vista `#/panel` con gráfico de barras y tabla de datos.
+5. "Panel" en la navegación.
+**Verificación:** REQ-10-19 a 10-25.
+
+## TAREA 39 · Correcciones técnicas pendientes
+**Archivos:** `src/js/format.js`, `src/js/nif.js` (nuevo), `src/js/components/botonNif.js` (nuevo), `src/js/store.js`, `src/js/views/certificado.js`, `src/js/views/donaciones.js`, `src/js/views/donantes.js`, `tests/format.test.mjs` (nuevo), `tests/nif.test.mjs` (nuevo), `tests/datos.test.mjs`, `.kiro/specs/requirements.md` (REQ-02-04).
+1. `hoyIso()` única en `format.js`, usada en los tres sitios.
+2. Validación de la letra de control de DNI y NIE y uso en alta y edición.
+3. Función compartida del botón "Mostrar NIF".
+4. Actualizar REQ-02-04.
+**Verificación:** REQ-10-26 a 10-28.
+
+## TAREA 40 · Extras de accesibilidad (solo si queda tiempo)
+**Archivos:** `src/js/components/vozAlta.js` (nuevo), `src/js/views/certificado.js`, `src/js/views/certificadoAnual.js`, `src/css/main.css`, `Readme.md`.
+1. Botón "Leer en voz alta" con `speechSynthesis`, estado accesible y sin romper la impresión.
+2. Estilos `prefers-contrast: more` (y `prefers-reduced-motion` si no está hecho).
+3. Comprobación manual de la ampliación al 200 % en el README, sin marcar.
+**Verificación:** REQ-10-29 a 10-31.
+
+## TAREA 41 · Exportación de datos para el modelo 182
+**Archivos:** `src/js/modelo182.js` (nuevo, funciones puras), `src/js/views/modelo182.js` (nuevo), `src/js/components/nav.js`, `src/js/app.js`, `src/css/main.css` (solo si hace falta), `tests/modelo182.test.mjs` (nuevo), `Readme.md`, `docs/pitch.md`.
+1. Contrastar con la normativa qué datos exige la declaración (art. 6.2 del RD 1270/2003).
+2. Función pura que prepara las filas por donante y ejercicio, y función pura que genera el CSV con neutralización de fórmulas.
+3. Vista `#/modelo-182/:ejercicio` con tabla, total, aviso de alcance y descarga.
+4. Enlace en la navegación.
+5. README: limitación del fichero oficial de ancho fijo y siguiente paso.
+**Verificación:** REQ-10-33 a 10-39. Orden recomendado de las tareas de la fase 6: T36, T37, T38, T41, T39 y T40.
+
+## Resumen de entregas · Fase 6
+
+| Tarea | Requisitos |
+|---|---|
+| T35 · Entregables y pitch | REQ-10-01 a 10-05 |
+| T36 · Certificado anual | REQ-10-06 a 10-13 |
+| T37 · Periódicas e histórico | REQ-10-14 a 10-18 |
+| T38 · Ficha y panel | REQ-10-19 a 10-25 |
+| T39 · Correcciones técnicas | REQ-10-26 a 10-28 |
+| T40 · Extras de accesibilidad | REQ-10-29 a 10-31 |
+| T41 · Modelo 182 | REQ-10-33 a 10-39 |

@@ -4,8 +4,12 @@
 
 import { getEntidad, getDonantes, getDonaciones } from '../store.js';
 import {
-  escapar, formatearFecha, formatearImporte, etiquetaFormaPago, formatearDomicilio,
+  escapar, formatearFecha, formatearImporte, etiquetaFormaPago,
 } from '../format.js';
+import {
+  marcoCertificado, cabeceraCertificado, seccionEntidad, seccionDonante, seccionDestino,
+  pieCertificado, certificadoNoDisponible, MENSAJE_SIN_DESTINO,
+} from '../components/certificadoPartes.js';
 
 /**
  * Genera el número de certificado a partir del identificador de la donación.
@@ -27,37 +31,10 @@ function numeroCertificado(donacion) {
  * @returns {string}
  */
 export function construirCertificado({ entidad, donante, donacion, fechaEmision }) {
-  return `
-    <div class="certificado-wrapper">
-      <div class="cert-acciones no-print">
-        <button type="button" class="btn btn-primario" id="btn-imprimir">Imprimir / Guardar como PDF</button>
-        <a class="btn btn-secundario" href="#/donaciones">Volver a donaciones</a>
-      </div>
-
-      <article class="certificado-documento" aria-labelledby="cert-titulo">
-        <header class="cert-cabecera">
-          <h1 id="cert-titulo">Certificado de donación</h1>
-          <p class="cert-numero">Nº ${escapar(numeroCertificado(donacion))}</p>
-        </header>
-
-        <section class="cert-seccion" aria-labelledby="cert-entidad">
-          <h2 id="cert-entidad">Entidad beneficiaria</h2>
-          <dl class="cert-campo">
-            <dt>Denominación</dt><dd>${escapar(entidad.denominacion)}</dd>
-            <dt>NIF</dt><dd class="texto-nif">${escapar(entidad.nif)}</dd>
-            <dt>Domicilio</dt><dd>${escapar(entidad.domicilio)}</dd>
-          </dl>
-          <p class="cert-declaracion">La entidad ${escapar(entidad.denominacion)} se encuentra incluida entre las entidades beneficiarias del mecenazgo reguladas en el artículo 16 de la ${escapar(entidad.regimen_fiscal)}, y está acogida al régimen fiscal especial previsto en dicha ley.</p>
-        </section>
-
-        <section class="cert-seccion" aria-labelledby="cert-donante">
-          <h2 id="cert-donante">Persona donante</h2>
-          <dl class="cert-campo">
-            <dt>Nombre o razón social</dt><dd>${escapar(donante.nombre)}</dd>
-            <dt>NIF</dt><dd class="texto-nif">${escapar(donante.nif)}</dd>
-            <dt>Domicilio fiscal</dt><dd>${escapar(formatearDomicilio(donante.domicilio))}</dd>
-          </dl>
-        </section>
+  return marcoCertificado(`
+${cabeceraCertificado('Certificado de donación', numeroCertificado(donacion))}
+${seccionEntidad(entidad)}
+${seccionDonante(donante)}
 
         <section class="cert-seccion" aria-labelledby="cert-donacion">
           <h2 id="cert-donacion">Donación</h2>
@@ -67,32 +44,8 @@ export function construirCertificado({ entidad, donante, donacion, fechaEmision 
             <dt>Forma de pago</dt><dd>${escapar(etiquetaFormaPago(donacion.forma_pago))}</dd>
           </dl>
         </section>
-
-        <section class="cert-seccion" aria-labelledby="cert-destino">
-          <h2 id="cert-destino">Destino del donativo</h2>
-          <p>Destino que la entidad dará a lo donado en el cumplimiento de su finalidad específica:</p>
-          <p>${escapar(entidad.destino_donativos)}</p>
-          <p class="cert-declaracion">La presente donación, realizada en dinero, tiene carácter puro, simple e irrevocable, sin perjuicio de lo establecido en las normas imperativas civiles que regulan la revocación de donaciones, de conformidad con el artículo 24 de la Ley 49/2002, y a los efectos de la deducción en el Impuesto sobre la Renta de las Personas Físicas o en el Impuesto sobre Sociedades que corresponda.</p>
-        </section>
-
-        <footer class="cert-firma">
-          <p class="cert-firma-bloque">Fecha de emisión: ${escapar(formatearFecha(fechaEmision))}</p>
-          <p class="cert-firma-bloque">Firma y sello de la entidad</p>
-        </footer>
-      </article>
-    </div>`;
-}
-
-/**
- * Genera el HTML de un mensaje de certificado no disponible.
- * @param {string} mensaje
- * @returns {string}
- */
-function certificadoNoDisponible(mensaje) {
-  return `
-    <h1>Certificado no disponible</h1>
-    <p class="bloque-error" role="alert">${mensaje}</p>
-    <a class="btn btn-secundario" href="#/donaciones">Volver a donaciones</a>`;
+${seccionDestino(entidad)}
+${pieCertificado(fechaEmision)}`);
 }
 
 /**
@@ -110,7 +63,7 @@ export function renderCertificado({ params }) {
     return;
   }
   if (!entidad.destino_donativos?.trim()) {
-    raiz.innerHTML = certificadoNoDisponible('La entidad no tiene indicado el destino de los donativos, que el artículo 24.3 de la Ley 49/2002 exige en el certificado.');
+    raiz.innerHTML = certificadoNoDisponible(MENSAJE_SIN_DESTINO);
     return;
   }
 

@@ -694,6 +694,18 @@ tbody td {
   text-align: center;
 }
 
+.cert-tabla {
+  font-size: var(--tam-sm);
+}
+
+.cert-tabla tfoot th,
+.cert-tabla tfoot td {
+  padding: var(--esp-3) var(--esp-4);
+  border-top: 2px solid var(--color-texto);
+  font-weight: 700;
+  text-align: left;
+}
+
 .cert-acciones {
   display: flex;
   gap: var(--esp-3);
@@ -807,9 +819,33 @@ tbody td {
 
   .cert-numero,
   .cert-campo dt,
+  .cert-tabla,
   .cert-declaracion,
   .cert-firma-bloque {
     font-size: 11pt;
+  }
+
+  .certificado-documento .tabla-contenedor {
+    border: none;
+    overflow: visible;
+  }
+
+  .cert-tabla thead {
+    background-color: transparent;
+    color: #000000;
+  }
+
+  .cert-tabla thead th {
+    border-bottom: 2px solid #000000;
+    padding-left: 0;
+  }
+
+  .cert-tabla tbody td {
+    padding-left: 0;
+  }
+
+  .cert-tabla tr {
+    page-break-inside: avoid;
   }
 
   .cert-cabecera {

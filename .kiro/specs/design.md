@@ -1,7 +1,7 @@
 # Diseño de Arquitectura
 ## Gestión de Donaciones ONG (Ley 49/2002)
 
-> Versión 1.3 · Fases 1 a 4 (núcleo, protección de datos reforzada, correcciones y certificado conforme al art. 24.3)
+> Versión 1.5 · Fases 1 a 6 (núcleo, protección de datos reforzada, correcciones, certificado conforme al art. 24.3, mejora visual, y mejoras del reto con impacto social)
 
 ---
 
@@ -346,3 +346,174 @@ El aviso se escribe en la región `role="status"` del detalle con `anunciar`. No
 ### 8.6 Error de guardado en el formulario de donación
 
 Un elemento `<p class="form-error" role="alert">` dentro del formulario recibe el mensaje cuando `saveDonacion` devuelve `null`. El formulario no se vuelve a pintar, así que conserva los valores escritos. No hay redirección.
+
+---
+
+## 9. Fase 5 · Mejora visual, dinamismo y formalidad (REQ-09)
+
+### 9.1 Alcance y módulos
+
+Es un cambio de presentación. No se modifican `store.js`, los datos ni los textos legales.
+
+```
+src/
+├── css/main.css             ← variables, base, componentes, movimiento y @media print
+└── js/
+    ├── resumen.js           ← NUEVO: funciones puras del resumen de actividad
+    ├── components/
+    │   ├── iconos.js        ← NUEVO: SVG en línea decorativos (aria-hidden)
+    │   ├── nav.js           ← marca con icono y estado activo
+    │   └── footer.js        ← pie en bloques
+    └── views/entidad.js     ← inicio: resumen de actividad y ficha
+tests/resumen.test.mjs       ← NUEVO
+```
+
+### 9.2 Sistema de diseño
+
+- **Paleta:** azul marino institucional como primario, un acento cálido discreto (ámbar apagado) para destacar y neutros grisáceos para superficies y bordes. Se definen como variables CSS y se comprueba cada par con la relación de contraste de WCAG (texto 4,5:1, controles 3:1). Los colores de éxito, aviso y error se acompañan siempre de icono y texto.
+- **Tipografía:** fuentes del sistema (sin cargar nada externo), escala modular y pesos definidos. Titulares con más peso y espaciado ajustado para un aspecto formal.
+- **Profundidad:** sombras suaves en dos niveles y radios moderados.
+- **Iconos:** `iconos.js` exporta cadenas SVG por nombre. Todos llevan `aria-hidden="true"` y `focusable="false"`. Un icono nunca sustituye al texto.
+
+### 9.3 Movimiento
+
+- Transiciones de 150 a 300 ms en `color`, `background-color`, `border-color`, `box-shadow`, `transform` y `opacity`.
+- La vista aparece con un desvanecimiento breve. Los mensajes de estado entran con `opacity`.
+- `@media (prefers-reduced-motion: reduce)` pone `transition-duration` y `animation-duration` a casi cero y elimina `transform` animado. Sin parpadeos ni movimiento continuo.
+- Las reglas de `@media print` no cambian y desactivan cualquier animación.
+
+### 9.4 Resumen de actividad en el inicio
+
+`resumen.js` exporta funciones puras que reciben los arrays de donantes y donaciones:
+
+| Función | Salida |
+|---|---|
+| `calcularResumen(donantes, donaciones, hoy)` | `{ totalDonantes, totalDonaciones, importeTotal, importeEjercicio }` |
+| `ultimasDonaciones(donaciones, donantes, n)` | Las `n` donaciones más recientes con el nombre del donante |
+
+`#/` pasa a mostrar el resumen en tarjetas y, debajo, la ficha de la entidad. La ruta y el enlace de navegación (REQ-01-03) se mantienen; la etiqueta del enlace pasa de "Entidad" a "Inicio". Cada cifra lleva su etiqueta en el mismo bloque de texto (nombre accesible). Con datos vacíos se muestra un texto de estado vacío.
+
+---
+
+## 10. Fase 6 · Mejoras del reto, impacto social y entregables (REQ-10)
+
+### 10.1 Módulos, rutas y archivos nuevos
+
+```
+.kiro/
+├── hooks/                       ← NUEVO: hook de pruebas al guardar
+├── steering/pruebas-y-diseno.md ← NUEVO: convenciones de pruebas y diseño
+└── skills/                      ← solo si Kiro lo soporta (ver 10.8)
+docs/pitch.md                    ← NUEVO: guion del pitch y demo guiada
+images/logo-entidad.svg          ← NUEVO: logo propio de la entidad ficticia
+src/js/
+├── historico.js                 ← NUEVO: funciones puras de ejercicios y recurrencia
+├── resumen.js                   ← NUEVO: cálculos del panel y del inicio (único módulo)
+├── nif.js                       ← NUEVO: validación de NIF (formato y letra de control)
+├── components/
+│   ├── certificadoPartes.js     ← NUEVO: secciones comunes de los certificados (HTML puro)
+│   ├── botonNif.js              ← NUEVO: lógica compartida del botón "Mostrar NIF"
+│   └── vozAlta.js               ← NUEVO (T40): lectura en voz alta
+└── views/
+    ├── certificadoAnual.js      ← NUEVO: certificado anual
+    └── panel.js                 ← NUEVO: cuadro de mando
+tests/
+├── historico.test.mjs, resumen.test.mjs, nif.test.mjs, format.test.mjs   ← NUEVOS
+```
+
+Rutas nuevas:
+
+| Hash | Vista | Descripción |
+|---|---|---|
+| `#/certificado-anual/:donanteId/:ejercicio` | `certificadoAnual.js` | Certificado anual de un donante en un año natural |
+| `#/panel` | `panel.js` | Cuadro de mando de impacto |
+
+### 10.2 Modelo de datos
+
+- **Donación:** `periodicidad` (`"puntual"`, `"mensual"` o `"anual"`). Las donaciones sin el campo se migran a `"puntual"`.
+- **Entidad:** `mision` (texto), `contacto` (`{ "correo": "...", "telefono": "..." }`, ficticios) y `logo` (ruta relativa a `src/index.html`, p. ej. `../images/logo-entidad.svg`), además de `destino_donativos`.
+
+Versiones de esquema, en el orden de implementación T37 y T38 (si se invierte el orden, se invierten los números):
+
+| Versión | Migración |
+|---|---|
+| 4 | `periodicidad = "puntual"` en las donaciones que no la tienen |
+| 5 | Recarga de `ong_entidad` desde `data/entidad.json` (mismo patrón que la migración 2→3) |
+
+`migrarEsquema` sigue siendo idempotente y descarga primero lo que necesite antes de escribir, para no dejar datos a medias si falla la red.
+
+### 10.3 Funciones puras
+
+`historico.js` (sin DOM, sin acceso a `localStorage`):
+
+| Función | Entrada → salida |
+|---|---|
+| `donacionesDelEjercicio(donaciones, donanteId, ejercicio)` | Donaciones del donante en ese año natural, ordenadas por fecha |
+| `agruparPorEjercicio(donaciones)` | `[{ ejercicio, donaciones, total }]`, del más reciente al más antiguo; `total` redondeado a céntimos |
+| `esDonanteRecurrente(ejercicios, minimo = 3)` | `true` si hay `minimo` ejercicios consecutivos; tolera duplicados y desorden |
+
+`resumen.js` (único módulo para el panel y para el resumen del inicio de REQ-09-09):
+
+| Función | Salida |
+|---|---|
+| `calcularPanel(donaciones, donantes)` | `{ total, numDonantes, numDonaciones, importeMedio, porFormaPago, porEjercicio }` (ceros, sin `NaN`, si no hay datos) |
+| `calcularResumen(...)` / `ultimasDonaciones(...)` | Los del inicio (Fase 5), reutilizando los mismos auxiliares de suma y redondeo |
+
+`nif.js`:
+
+| Función | Salida |
+|---|---|
+| `validarNif(nif)` | `null` si es válido, o un código de error (`formato` o `letra`) |
+
+DNI: letra = `"TRWAGMYFPDXBNJZSQVHLCKE"[número % 23]`. NIE: se sustituye X, Y, Z por 0, 1, 2 y se aplica el mismo cálculo. Los NIF de empresa (CIF) se validan solo por formato.
+
+Todo cálculo de euros se hace en céntimos enteros y se redondea al formatear, para evitar errores de coma flotante.
+
+### 10.4 Certificados: partes comunes
+
+`certificadoPartes.js` exporta constructores de HTML (sin DOM) para: cabecera, entidad con la mención del artículo 16, donante, destino con la declaración de irrevocabilidad y bloque de firma. `construirCertificado` (individual) y el constructor del anual los componen con su propia sección de donaciones:
+
+| Certificado | Sección de donaciones |
+|---|---|
+| Individual | Una donación: fecha, importe y forma de pago |
+| Anual | Tabla con una fila por donación (fecha, importe y forma de pago) y fila de total |
+
+Número del anual: `CERT-ANUAL-{ejercicio}-{n}`. La tabla tiene `<caption>` y cabeceras con `scope`.
+
+### 10.5 Detalle del donante
+
+El histórico se agrupa por ejercicio con `agruparPorEjercicio`, con un subtotal por ejercicio y un enlace "Certificado anual AAAA" por grupo. El texto "Donante recurrente" se muestra solo si `esDonanteRecurrente` devuelve `true`. El botón "Mostrar NIF" se conecta con `botonNif.js`, igual que en la edición.
+
+### 10.6 Panel
+
+`panel.js` pinta las tarjetas con las cifras, el gráfico y la tabla. El gráfico es de barras horizontales (HTML/CSS: la anchura de cada barra es un porcentaje del máximo). Cada barra lleva su etiqueta y su cifra en texto, así que no depende del color. Se acompaña de una tabla de datos equivalente y el conjunto tiene un nombre accesible resumido. Con barras horizontales se lee bien a 320 px sin desplazamiento.
+
+### 10.7 `hoyIso()` y fechas
+
+`format.js` exporta `hoyIso()` con la fecha local. Las marcas de tiempo completas (`consentimiento_rgpd.fecha`, `tratamiento_limitado.fecha`) siguen siendo instantes en UTC (`toISOString()` completo), porque son momentos y no fechas de calendario.
+
+### 10.8 Entregables de Kiro
+
+- **Hook:** archivo en `.kiro/hooks/`, creado con la herramienta de hooks de Kiro. Evento: archivo guardado. Patrones: `src/js/**/*.js` y `tests/**/*.mjs`. Acción: ejecutar `node --test "tests/*.test.mjs"`.
+- **Steering:** `pruebas-y-diseno.md` documenta lo que ya existe en el código, no lo que se desea.
+- **Skill:** el formato de skills se confirma en la documentación oficial de Kiro antes de crear nada. Si no se confirma, se informa y no se crea el archivo.
+- **Pitch:** `docs/pitch.md` con tiempos por bloque y una tabla de demo: paso, ruta, qué se muestra y qué se dice.
+
+### 10.10 Modelo 182
+
+| Elemento | Diseño |
+|---|---|
+| Ruta | `#/modelo-182/:ejercicio` (vista `modelo182.js`) |
+| `prepararModelo182(donantes, donaciones, ejercicio)` | `{ ejercicio, filas: [{ nif, nombre, numDonaciones, importe }], total }`. Filas ordenadas por NIF, importes sumados en céntimos y redondeados al final. Incluye a los donantes con tratamiento limitado |
+| `generarCsv182(modelo)` | Cadena CSV con BOM, `;` como separador, coma decimal y cabecera. Entrecomilla con `"` y duplica las comillas internas. Antepone un apóstrofo a las celdas que empiezan por `=`, `+`, `-` o `@` |
+| Descarga | `Blob` con enlace temporal, como `exportarDatos`; se revoca la URL del objeto |
+| Privacidad | Pantalla con NIF enmascarado. El archivo lleva el NIF completo, porque la declaración lo exige, y un texto lo advierte |
+
+El fichero oficial de la Agencia Tributaria tiene un diseño de registro de ancho fijo (registro de declarante y registros de declarados, en ISO-8859-1, campos alfanuméricos alineados a la izquierda y numéricos a la derecha rellenos con ceros) publicado solo en PDF. No se genera hasta contrastarlo en una fuente legible. La función `prepararModelo182` es la base común: un futuro generador del fichero oficial se añadiría sin tocarla.
+
+### 10.9 Coordinación con la Fase 5 (rediseño visual)
+
+- `resumen.js` lo crea la primera tarea que lo necesite (T38 del panel o T33 del inicio) y la otra lo amplía. No se duplica lógica.
+- La etiqueta de navegación "Inicio" (Fase 5) y "Panel" (T38) se añaden a `nav.js` sin conflicto.
+- `prefers-reduced-motion` se implementa en la T32 (Fase 5); T40 solo añade `prefers-contrast`.
+- El steering `pruebas-y-diseno.md` documenta la paleta que esté vigente al escribirlo. Si el rediseño cambia después, se actualiza.

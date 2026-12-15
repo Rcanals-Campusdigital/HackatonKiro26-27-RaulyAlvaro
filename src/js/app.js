@@ -10,6 +10,7 @@ import { renderEntidad } from './views/entidad.js';
 import { renderListadoDonantes, renderFormularioDonante, renderDetalleDonante, renderEditarDonante } from './views/donantes.js';
 import { renderHistorialDonaciones, renderFormularioDonacion } from './views/donaciones.js';
 import { renderCertificado } from './views/certificado.js';
+import { renderCertificadoAnual } from './views/certificadoAnual.js';
 
 async function arrancar() {
   try {
@@ -31,6 +32,7 @@ async function arrancar() {
   registrarRuta('/donaciones', renderHistorialDonaciones);
   registrarRuta('/donaciones/nueva', renderFormularioDonacion);
   registrarRuta('/certificado/:id', renderCertificado);
+  registrarRuta('/certificado-anual/:donanteId/:ejercicio', renderCertificadoAnual);
 
   initRouter();
 }

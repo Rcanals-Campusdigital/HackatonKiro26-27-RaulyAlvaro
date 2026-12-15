@@ -1,7 +1,7 @@
 # Requisitos
 ## Gestión de Donaciones ONG (Ley 49/2002)
 
-> Versión 1.3 · Fases 1 a 4  
+> Versión 1.5 · Fases 1 a 6  
 > Formato: User Stories con criterios de aceptación (Gherkin simplificado)
 
 ---
@@ -266,3 +266,126 @@
 | REQ-08-21, 08-22 | T27 |
 | REQ-08-23 | T28 |
 | REQ-08-24 | Todas |
+
+---
+
+## REQ-09 · Mejora visual, dinamismo y formalidad (Fase 5)
+
+> Origen: petición de rediseño. Es un cambio de presentación: no altera la lógica, los datos ni los textos legales. Debe respetar el steering (WCAG 2.1 AA, 320 px, áreas táctiles de 44×44 px, cero dependencias externas, cero código residual).
+
+### REQ-09-A · Imagen formal y visual
+
+- **REQ-09-01** El sistema de diseño se define en variables CSS (colores, tipografía, espaciado, radios, sombras). La paleta es sobria e institucional: azul marino como color principal, un acento cálido discreto y neutros grisáceos. Se usan fuentes del sistema: no se carga ninguna fuente, imagen, hoja de estilos ni script de terceros.
+- **REQ-09-02** Todos los pares de color cumplen contraste de al menos 4,5:1 en texto y 3:1 en bordes y controles. axe-core no da violaciones de contraste ni de ningún otro tipo en ninguna vista.
+- **REQ-09-03** La cabecera muestra la marca de la entidad (denominación e icono) y una navegación con estado activo claro. A 320 px la navegación cabe sin desplazamiento horizontal y cada enlace mide al menos 44 px de alto.
+- **REQ-09-04** El pie de página se organiza en bloques legibles (entidad, enlaces legales, aviso de textos orientativos) y mantiene los enlaces a Aviso Legal y Política de Privacidad en todas las vistas.
+- **REQ-09-05** Los iconos son SVG en línea y decorativos (`aria-hidden="true"`). Ninguna información se transmite solo con un icono: siempre hay texto.
+- **REQ-09-06** Tarjetas, tablas, formularios, botones y mensajes comparten un estilo coherente: jerarquía tipográfica clara, cabeceras de tabla diferenciadas, estados `hover`, `focus-visible` y deshabilitado definidos, y mensajes de éxito, aviso y error distinguibles también sin color (con icono y texto).
+
+### REQ-09-B · Dinamismo
+
+- **REQ-09-07** Hay transiciones suaves (máximo 300 ms) en botones, enlaces, filas de tabla, aparición de la vista y de los mensajes de estado. Nada parpadea ni se mueve de forma continua.
+- **REQ-09-08** Con `prefers-reduced-motion: reduce` se desactivan todas las animaciones y transiciones que implican movimiento.
+- **REQ-09-09** La página de inicio (`#/`) muestra un resumen de actividad calculado a partir de los datos guardados: número de donantes, número de donaciones, importe total recaudado, importe del ejercicio en curso y las cinco últimas donaciones con enlace a su certificado. El cálculo está en funciones puras cubiertas por pruebas en `tests/`. Con datos vacíos, muestra un estado vacío con texto.
+- **REQ-09-10** Los importes y el resumen se presentan en tarjetas con cifras destacadas. Las cifras tienen un nombre accesible que incluye su etiqueta (por ejemplo, "Importe total recaudado: 1.920,50 €").
+
+### REQ-09-C · No regresión
+
+- **REQ-09-11** El certificado y los estilos `@media print` no cambian: se oculta la navegación, el pie y los botones, y el texto sigue en 11 pt o más.
+- **REQ-09-12** La funcionalidad existente sigue intacta: las pruebas automáticas pasan y los flujos de alta, edición, eliminación, donación y certificado funcionan igual.
+- **REQ-09-13** Sin desplazamiento horizontal de la página a 320, 480, 768 y 1024 px, y sin código residual ni imports sin usar.
+
+### Trazabilidad requisito → tarea
+
+| Requisito | Tarea |
+|---|---|
+| REQ-09-01, 09-02 | T29 |
+| REQ-09-03, 09-04, 09-05 | T30 |
+| REQ-09-06 | T31 |
+| REQ-09-07, 09-08 | T32 |
+| REQ-09-09, 09-10 | T33 |
+| REQ-09-11 a 09-13 | T34 (y todas) |
+
+---
+
+## REQ-10 · Mejoras del reto, impacto social y entregables (Fase 6)
+
+> Origen: día del hackatón, entrega a las 12:00. Cubre las mejoras del reto (certificado anual, donaciones periódicas e histórico), la ficha pública y el cuadro de mando de impacto, los entregables de Kiro (pitch, hook, steering, skill), correcciones técnicas y extras de accesibilidad. La numeración REQ-09 y T29 a T34 es del rediseño visual (Fase 5); este bloque usa REQ-10 y T35 a T40.
+
+### REQ-10-A · Entregables de Kiro y pitch (T35)
+
+- **REQ-10-01** `docs/pitch.md` contiene el guion de un pitch de 3 minutos con cuatro bloques y su tiempo (suman 3:00 como máximo): a quién ayuda, qué problema resuelve, cómo se ha construido con Kiro (specs, steering y hooks) y qué impacto tiene. Incluye una demo guiada con los pasos exactos y sus rutas, en este orden: ficha de la entidad, alta de donante, donación, certificado y cuadro de mando.
+- **REQ-10-02** Existe un hook en `.kiro/hooks/` en el formato que Kiro soporta. Se dispara al guardar archivos de `src/js` o de `tests` y ejecuta `node --test "tests/*.test.mjs"`.
+- **REQ-10-03** `.kiro/steering/pruebas-y-diseno.md` recoge las convenciones de pruebas (`node --test`, `localStorage` simulado, funciones puras sin DOM) y de diseño visual (paleta, tipografía y componentes existentes). Lo que describe coincide con el código real.
+- **REQ-10-04** Si la documentación oficial de Kiro confirma que soporta skills, existe una skill "emitir certificado conforme al art. 24.3 de la Ley 49/2002" en el formato documentado. Si no se confirma, se indica y no se crea ningún archivo.
+- **REQ-10-05** El `Readme.md` enlaza el pitch, el hook y, si existen, el steering de pruebas y diseño y la skill. Todos los enlaces apuntan a archivos existentes.
+
+### REQ-10-B · Certificado anual por donante y ejercicio (T36)
+
+- **REQ-10-06** La ruta `#/certificado-anual/:donanteId/:ejercicio` muestra, para el año natural indicado, todas las donaciones del donante ordenadas por fecha, con fecha, importe y forma de pago de cada una, y el total del ejercicio en euros.
+- **REQ-10-07** Incluye los mismos extremos del art. 24.3 de la Ley 49/2002 que el certificado individual: (a) identificación de donante y entidad, (b) mención expresa del artículo 16, (c) fecha e importe, (e) destino del donativo y (f) carácter irrevocable con su salvedad. Las secciones comunes se generan con funciones compartidas: el texto del artículo 16, del destino y de la irrevocabilidad existe una sola vez en el código.
+- **REQ-10-08** Una función pura sin DOM agrupa las donaciones por donante y ejercicio. Las pruebas cubren: el filtro por año natural (31 de diciembre y 1 de enero), el orden por fecha, el total sin errores de coma flotante (redondeado a céntimos) y un donante sin donaciones.
+- **REQ-10-09** El detalle del donante muestra una fila por cada ejercicio con donaciones y un enlace "Certificado anual AAAA" con nombre accesible completo.
+- **REQ-10-10** Si el donante no existe, el ejercicio no es un año de cuatro cifras o el donante no tiene donaciones en ese ejercicio, la vista muestra un mensaje con `role="alert"` y no genera certificado.
+- **REQ-10-11** El certificado anual tiene el mismo tratamiento de impresión que el individual: `@media print` oculta navegación, pie y botones, y el texto mide 11 pt o más.
+- **REQ-10-12** El número del certificado anual es determinista: `CERT-ANUAL-{ejercicio}-{número del donante con 5 dígitos}`.
+- **REQ-10-13** Un donante con el tratamiento limitado sigue pudiendo consultar su certificado anual, igual que los individuales.
+
+### REQ-10-C · Donaciones periódicas e histórico por donante (T37)
+
+- **REQ-10-14** Cada donación tiene el campo `periodicidad` con uno de tres valores: `puntual`, `mensual` o `anual`. El formulario de nueva donación incluye un selector con su `<label>`, obligatorio y con "Puntual" como valor inicial. `saveDonacion` devuelve `null` si el valor no es válido.
+- **REQ-10-15** La versión de esquema pasa a 4. Una migración idempotente asigna `puntual` a las donaciones que no tienen el campo, sin tocar ningún otro dato. Una prueba en `tests/` lo comprueba, incluida la segunda ejecución.
+- **REQ-10-16** El detalle del donante muestra el histórico agrupado por ejercicio, del más reciente al más antiguo, con subtotal por ejercicio y la periodicidad de cada donación.
+- **REQ-10-17** El detalle indica con texto "Donante recurrente" si el donante tiene donaciones en al menos tres ejercicios consecutivos. La regla vive en una función pura. Las pruebas cubren: tres consecutivos (sí), tres no consecutivos (no), dos (no), ejercicios repetidos o desordenados, y una racha de tres dentro de una serie más larga.
+- **REQ-10-18** `data/donaciones.json` incluye donaciones ficticias `mensual` y `anual`, y al menos un donante recurrente. Si hace falta, se adelanta la `fecha_alta` y la fecha de confirmación de lectura de ese donante para que ninguna donación sea anterior a su alta. Una prueba en `tests/` lo comprueba.
+
+### REQ-10-D · Ficha pública y cuadro de mando de impacto (T38)
+
+- **REQ-10-19** `data/entidad.json` incluye `mision`, `contacto` (`correo` y `telefono`, ficticios) y `logo` (ruta a un SVG sencillo propio de la entidad ficticia, sin usar los logotipos de terceros de `images/`).
+- **REQ-10-20** La versión de esquema pasa a 5. Una migración idempotente vuelve a cargar `ong_entidad` desde `data/entidad.json` sin tocar donantes ni donaciones. Una prueba lo comprueba.
+- **REQ-10-21** La ficha de la entidad muestra el logo con `alt` descriptivo, la misión y el contacto, además de los datos que ya tenía.
+- **REQ-10-22** La ruta `#/panel` muestra: total recaudado, número de donantes, número de donaciones, importe medio y desglose por forma de pago y por ejercicio. Los cálculos viven en una función pura sin DOM, con pruebas para datos con contenido y para datos vacíos (ceros, sin `NaN`).
+- **REQ-10-23** El panel incluye un gráfico de barras hecho solo con HTML/CSS o SVG, sin librerías. Tiene alternativa accesible (tabla de datos visible y nombre accesible resumido), no depende solo del color, se lee a 320 px sin desplazamiento horizontal de la página y cumple el contraste.
+- **REQ-10-24** "Panel" aparece en la navegación con `aria-current="page"` en su vista.
+- **REQ-10-25** Los cálculos del panel y del resumen del inicio (REQ-09-09) viven en un único módulo `resumen.js`, sin lógica duplicada.
+
+### REQ-10-E · Correcciones técnicas (T39)
+
+- **REQ-10-26** `hoyIso()` se define una sola vez, en `format.js`, y devuelve la fecha local (AAAA-MM-DD). Se usa en el formulario de donación (fecha máxima y validación), en `saveDonante` (fecha de alta) y en la fecha de emisión de los certificados (individual y anual). No queda ningún `toISOString().slice(0, 10)` en `src/js`.
+- **REQ-10-27** El NIF de persona física se valida además por su letra de control: DNI (8 dígitos) y NIE (X, Y o Z, que equivalen a 0, 1 y 2) con el algoritmo módulo 23. La lógica es una función pura con pruebas, y alta y edición la usan sin duplicar la expresión regular. Un NIF con letra incorrecta se rechaza con un mensaje específico. Los NIF de empresas (CIF) siguen validándose solo por formato. Todos los NIF de demo se aceptan. REQ-02-04 se actualiza.
+- **REQ-10-28** La lógica del botón "Mostrar NIF" existe una sola vez y la comparten el detalle y la edición. El comportamiento no cambia: `aria-pressed`, etiqueta fija y anuncio "NIF visible." / "NIF oculto.".
+
+### REQ-10-F · Extras de accesibilidad (T40, solo si queda tiempo)
+
+- **REQ-10-29** El certificado incluye un botón "Leer en voz alta" que usa `speechSynthesis` en español de España. Lee solo el contenido del certificado. Alterna con "Detener lectura", comunica su estado con `aria-pressed` y una región `role="status"`, se cancela al salir de la vista, no se muestra si el navegador no soporta la síntesis y no aparece al imprimir.
+- **REQ-10-30** Hay estilos para `prefers-contrast: more` (texto con contraste de al menos 7:1, bordes más marcados y foco más grueso). `prefers-reduced-motion: reduce` queda cubierto por REQ-09-08 si la Fase 5 está hecha; si no, se añade aquí.
+- **REQ-10-31** El `Readme.md` incluye una comprobación manual de la ampliación al 200 % en las vistas principales, con pasos y resultado esperado, y con la casilla sin marcar.
+
+### REQ-10-H · Exportación de datos para el modelo 182 (T41)
+
+> Contraste con la normativa: el modelo 182 (declaración informativa de donativos, donaciones y aportaciones recibidas) se aprobó por la Orden EHA/3021/2007, de 11 de octubre. Se presenta cada año en enero (art. 24.2 de la Ley 49/2002 y art. 6.2 del Real Decreto 1270/2003). La Agencia Tributaria exige un fichero con un diseño de registro de ancho fijo, publicado solo en PDF. Esta tarea entrega los datos preparados; el fichero oficial no se genera hasta contrastar ese diseño.
+
+- **REQ-10-33** La ruta `#/modelo-182/:ejercicio` muestra, para el año natural indicado, una fila por donante con donaciones en ese ejercicio: nombre, NIF, número de donaciones e importe total. Incluye el total del ejercicio. Si el ejercicio no es un año de cuatro cifras o no hay donaciones, muestra un mensaje con `role="alert"`. Una lista de ejercicios disponibles permite elegir año.
+- **REQ-10-34** Una función pura sin DOM prepara las filas a partir de donantes y donaciones: ordenadas por NIF, importes sumados en céntimos y redondeados, y con los donantes con el tratamiento limitado incluidos (la obligación legal prevalece, art. 17.3.b RGPD). Las pruebas cubren: filtro por año natural, suma por donante, donante sin donaciones en el ejercicio, tratamiento limitado, ejercicio sin datos y ausencia de errores de coma flotante.
+- **REQ-10-35** El botón "Descargar CSV" descarga `modelo-182-AAAA.csv` con los datos del ejercicio. El archivo usa punto y coma como separador, coma decimal, una cabecera y codificación UTF-8 con marca BOM para abrirse bien en una hoja de cálculo. Una función pura genera el CSV: entrecomilla los campos cuando hace falta y neutraliza las celdas que empiezan por `=`, `+`, `-` o `@` para evitar inyección de fórmulas. Se prueba en `tests/`.
+- **REQ-10-36** La pantalla muestra el NIF enmascarado, igual que el resto de listados. El archivo descargado contiene el NIF completo, porque la declaración lo requiere. Un texto visible lo indica. El resultado de la descarga se anuncia en una región `role="status"`.
+- **REQ-10-37** Un aviso visible indica que el archivo reúne los datos de la declaración, que **no es** el fichero con el diseño de registro oficial de la Agencia Tributaria (Orden EHA/3021/2007) y que sirve de base para prepararlo. También indica que faltan datos que el modelo exige y que la aplicación no gestiona (por ejemplo, la referencia a actividades prioritarias de mecenazgo, las revocaciones y la deducción autonómica).
+- **REQ-10-38** El fichero oficial de ancho fijo solo se implementa si se verifica el diseño de registro vigente en una fuente que se pueda leer y contrastar. Si no, el `Readme.md` lo documenta como limitación y el pitch lo presenta como siguiente paso, no como funcionalidad hecha.
+- **REQ-10-39** El enlace "Modelo 182" figura en la navegación y marca `aria-current="page"` en su vista. La tabla es responsive (desplazamiento solo dentro de su recuadro a 320 px) y los botones miden al menos 44 px.
+
+### REQ-10-G · Calidad transversal
+
+- **REQ-10-32** Al cerrar cada tarea: `node --check` sin errores sobre cada archivo de `src/js`, `node --test "tests/*.test.mjs"` en verde, prueba rápida en navegador sin errores de consola, sin código residual ni imports sin usar, datos de demo ficticios, trazabilidad actualizada y README marcado solo con lo verificado.
+
+### Trazabilidad requisito → tarea
+
+| Requisito | Tarea |
+|---|---|
+| REQ-10-01 a 10-05 | T35 |
+| REQ-10-06 a 10-13 | T36 |
+| REQ-10-14 a 10-18 | T37 |
+| REQ-10-19 a 10-25 | T38 |
+| REQ-10-26 a 10-28 | T39 |
+| REQ-10-29 a 10-31 | T40 |
+| REQ-10-33 a 10-39 | T41 |
+| REQ-10-32 | Todas |

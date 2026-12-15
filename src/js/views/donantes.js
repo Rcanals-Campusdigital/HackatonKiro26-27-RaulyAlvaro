@@ -7,6 +7,7 @@ import { mostrarTextoLegal } from '../components/legal.js';
 import { openModal, closeModal } from '../components/modal.js';
 import { REGION_ESTADO, REGION_AVISO, anunciar } from '../components/estado.js';
 import { describirConsentimiento, avisoVersionPolitica } from '../consentimiento.js';
+import { agruparPorEjercicio } from '../historico.js';
 import {
   escapar, enmascararNif, formatearFecha, formatearFechaHora, formatearImporte,
   etiquetaFormaPago, formatearDomicilio,
@@ -377,6 +378,14 @@ export function renderDetalleDonante({ params, aviso = null }) {
       <td><a class="btn btn-secundario btn-sm" href="#/certificado/${escapar(d.id)}">Ver certificado<span class="visually-hidden"> de la donación del ${escapar(formatearFecha(d.fecha))}</span></a></td>
     </tr>`).join('');
 
+  const filasAnuales = agruparPorEjercicio(donaciones).map(({ ejercicio, donaciones: delEjercicio, total }) => `
+    <tr>
+      <td>${escapar(ejercicio)}</td>
+      <td>${delEjercicio.length}</td>
+      <td class="importe">${escapar(formatearImporte(total))}</td>
+      <td><a class="btn btn-secundario btn-sm" href="#/certificado-anual/${escapar(donante.id)}/${escapar(ejercicio)}">Certificado anual ${escapar(ejercicio)}<span class="visually-hidden"> de ${escapar(donante.nombre)}</span></a></td>
+    </tr>`).join('');
+
   document.getElementById('app-root').innerHTML = `
     <div class="seccion-cabecera">
       <h1>${escapar(donante.nombre)}</h1>
@@ -420,6 +429,16 @@ export function renderDetalleDonante({ params, aviso = null }) {
             </table>
           </div>`}
     </section>
+    ${donaciones.length === 0 ? '' : `<section aria-labelledby="titulo-anuales">
+      <h2 id="titulo-anuales">Certificados anuales</h2>
+      <div class="tabla-contenedor">
+        <table>
+          <caption class="visually-hidden">Certificados anuales de ${escapar(donante.nombre)}</caption>
+          <thead><tr><th scope="col">Ejercicio</th><th scope="col">Donaciones</th><th scope="col">Total</th><th scope="col">Certificado</th></tr></thead>
+          <tbody>${filasAnuales}</tbody>
+        </table>
+      </div>
+    </section>`}
     <a class="btn btn-secundario" href="#/donantes">Volver al listado</a>`;
 
   if (aviso) anunciar(aviso);

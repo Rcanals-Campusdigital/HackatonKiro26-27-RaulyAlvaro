@@ -36,6 +36,15 @@ La aplicación usa módulos ES y `fetch`, así que no funciona abriendo `index.h
 
 Sirve cualquier servidor de archivos estáticos (por ejemplo, la extensión Live Server de VS Code, abriendo `src/index.html`). Para volver a los datos de demo, borra los datos del sitio en el navegador (`localStorage`) y recarga.
 
+## Entregables de Kiro
+
+Cómo se ha construido el proyecto con Kiro y qué material acompaña a la entrega:
+
+- **Pitch de 3 minutos y demo guiada:** [`docs/pitch.md`](docs/pitch.md).
+- **Especificaciones (requisitos, diseño y plan de tareas):** [`.kiro/specs/requirements.md`](.kiro/specs/requirements.md), [`design.md`](.kiro/specs/design.md) y [`tasks.md`](.kiro/specs/tasks.md).
+- **Steering (reglas del proyecto):** [`.kiro/steering/proyecto.md`](.kiro/steering/proyecto.md) (accesibilidad, responsive, protección de datos y calidad de código) y [`.kiro/steering/pruebas-y-diseno.md`](.kiro/steering/pruebas-y-diseno.md) (convenciones de pruebas y diseño visual).
+- **Hook:** [`.kiro/hooks/pruebas-al-guardar.json`](.kiro/hooks/pruebas-al-guardar.json) ejecuta `node --test "tests/*.test.mjs"` cuando el agente guarda un archivo de `src/js` o de `tests`. Según la documentación de Kiro, los eventos de archivo no se disparan con ediciones manuales en el editor.
+- **Skill:** [`.kiro/skills/emitir-certificado-art-24-3/SKILL.md`](.kiro/skills/emitir-certificado-art-24-3/SKILL.md) recoge los extremos que debe llevar el certificado de un donativo en dinero y dónde están en el código.
 ## Protección de datos
 
 Esta sección resume el tratamiento de datos de la aplicación. El texto completo está en `docs/politica-privacidad.md` y `docs/aviso-legal.md` (también accesibles desde el pie de página).
